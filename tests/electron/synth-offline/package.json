@@ -1,0 +1,7 @@
+{
+  "name": "watw-synth-offline-check",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Real-runtime check of the WATW synth worklet (hidden Electron window + OfflineAudioContext). Run: electron tests/electron/synth-offline",
+  "main": "main.cjs"
+}

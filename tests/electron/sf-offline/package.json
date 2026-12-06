@@ -1,0 +1,7 @@
+{
+  "name": "watw-sf-offline-check",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Real-runtime check of the SoundFont worklet (hidden Electron window + OfflineAudioContext). Run: electron tests/electron/sf-offline",
+  "main": "main.cjs"
+}
