@@ -15,7 +15,7 @@ const { savedBackground } = require('./themes.cjs');
 
 const APP_ID = 'nl.imortalimp.watwmidiplayerascii';
 const APP_TITLE = 'WATW MiDi Player ASCII';
-const SMOKE_TIMEOUT_MS = 60000;
+const SMOKE_TIMEOUT_MS = 180000;
 
 const cli = parseCli(process.argv.slice(1));
 const IS_DEV = cli.dev;

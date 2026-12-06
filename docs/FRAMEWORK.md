@@ -168,7 +168,7 @@ The installer never touches the Windows *default app* choice (`UserChoice`). If 
 | --- | --- | --- |
 | Node suites | `npm test` | 17 suites: MIDI reading and writing, analysis, composing and editing, themes, the synth, the SoundFont engine and the rack's instrument choices, the event queue and the scheduler, loudness, offline rendering, export, MIDI devices, detached-window sync, the shell rules and the UI. |
 | Electron audio checks | `npm run test:electron:synth`, `npm run test:electron:sf` | Renders the engines inside a real window and compares them with the Node versions. |
-| Smoke test | `npm run smoke` | Starts the real app hidden and runs 20 checks: page load, isolation, the bridge, MIDI permission, worklets, demo files, SoundFont, headers, settings and file rules, path traversal, refused methods, the policy, other permissions, window settings, pop-outs (opening, painting, closing) and the self-test. It also works on the packaged program. |
+| Smoke test | `npm run smoke` | Starts the real app hidden and runs 23 checks, including native mouse input on the piano roll, mixer and `[W]` panels, shell checks and the in-app self-test. It also works on the packaged program. |
 | Self-test | `window.__watwSelfTest()` in the page, or through the smoke test | 17 checks of the running page: every colour pair, the dialogs, the panels, the workers and the MP3 export. It makes no sound and keeps no change. |
 
 ## Milestones
@@ -182,4 +182,4 @@ The installer never touches the Windows *default app* choice (`UserChoice`). If 
 | 4 | Instruments: WATW synth, SoundFont engine, MIDI out, the rack | done |
 | 5 | Extras: windows of their own, interactive panels, export to `.mid` and `.mp3` | done |
 
-Version 0.1.0 is the first and last release of this repository.
+The original 0.1.0 release remains available alongside [1.0.0 Full-Fixed](../bugfixes.md).

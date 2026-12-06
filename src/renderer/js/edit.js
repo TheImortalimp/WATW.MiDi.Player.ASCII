@@ -80,15 +80,17 @@
         if (typeof setTimeout === 'function') setTimeout(function () { A.liveEvent(0x80, ch, pitch, 0); }, 260);
       };
 
-      // the pencil: a click on a note removes it, a click on empty space adds one grid step. sec = song time, pitch = MIDI note
-      E.pencil = function (sec, pitch) {
+      // A click toggles one note. A drag draws through the release cell, in either direction.
+      E.pencil = function (sec, pitch, endSec) {
         if (!can() || !(sec > -1e-9) || pitch < 0 || pitch > 127) return null;
         let res = null;
         E.apply(function (song) {
-          const t = W.midi.tempoMap(song).toTick(Math.max(0, sec)), g = gridTicks(song);
-          const hit = C.noteAt(song, t, pitch, -1);
+          const tm = W.midi.tempoMap(song), t = tm.toTick(Math.max(0, sec)), g = gridTicks(song);
+          const hit = endSec === undefined && C.noteAt(song, t, pitch, -1);
           if (hit) { C.removeNote(song, hit); res = { removed: hit }; return true; }
-          res = { added: C.addNote(song, { t: Math.floor(t / g + 1e-6) * g, dur: g, pitch: pitch, vel: E.vel, ch: E.target }) };
+          const end = endSec === undefined ? t : tm.toTick(Math.max(0, endSec));
+          const cell = function (tick) { return Math.floor(tick / g + 1e-6) * g; };
+          res = { added: C.addNote(song, { t: cell(Math.min(t, end)), dur: Math.abs(cell(end) - cell(t)) + g, pitch: pitch, vel: E.vel, ch: E.target }) };
           return true;
         });
         if (res && res.added) E.audition(pitch, res.added.ch);

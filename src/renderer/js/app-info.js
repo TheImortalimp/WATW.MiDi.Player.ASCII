@@ -6,7 +6,7 @@
     name: 'WATW MIDI Player',
     caps: 'WATW MIDI PLAYER',
     repo: 'https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII',
-    version: '0.1.0',
+    version: '1.0.0',
     exts: ['.mid', '.midi', '.kar', '.rmi'],
     // the twelve demo files: samples/<name>.mid
     samples: [

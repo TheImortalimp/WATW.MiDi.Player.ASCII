@@ -212,7 +212,7 @@
     // a window of its own only shows the piano roll, the drawing happens in this one
     const back = S.pencil && W.popout.away('roll');
     if (back) W.popout.dock('roll');
-    say(S.pencil ? 'Pencil on. ' + (back ? 'The piano roll came back into this window. ' : '') + 'Click the piano roll to add a note, click a note to delete it.' : 'Pencil off. Clicking the piano roll seeks.');
+    say(S.pencil ? 'Pencil on. ' + (back ? 'The piano roll came back into this window. ' : '') + 'Click to add or delete a note. Drag across the roll for a longer note.' : 'Pencil off. Clicking the piano roll seeks.');
   }
   function toggleRec() {
     if (!E.can()) return;

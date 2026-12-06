@@ -195,7 +195,7 @@
     dlg.text(kr('UP DOWN', 'channel', 'RIGHT LEFT', 'into the list / back'));
     dlg.text(kr('TYPE', 'filter the list', 'ENTER', 'choose and play'));
     dlg.rule('composing: new projects');
-    dlg.text(kr('P', 'pencil: click the piano roll', '', ''));
+    dlg.text(kr('P', 'pencil: click or drag a note', '', ''));
     dlg.text('                to add a note, click a note to delete it');
     dlg.text(kr('R', 'arm recording, then play', 'M', 'metronome click'));
     dlg.text(kr('CTRL+Z', 'undo', 'CTRL+Y', 'redo'));

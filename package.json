@@ -1,7 +1,7 @@
 {
   "name": "watw-midi-player-ascii",
   "productName": "WATW MiDi Player ASCII",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "An all-ASCII MIDI file player and live-input DAW: 24 ASCII panels, 12 colour themes (black/white, inverted, high-contrast, violet/cyan, crimson/green), built-in synth plus SoundFont instruments.",
   "author": {
     "name": "River Lyle Reuveni",
@@ -72,6 +72,7 @@
       { "from": "README.md", "to": "README.md" },
       { "from": "MANUAL.md", "to": "MANUAL.md" },
       { "from": "RELEASE.md", "to": "RELEASE.md" },
+      { "from": "bugfixes.md", "to": "bugfixes.md" },
       { "from": "NOTES.md", "to": "NOTES.md" },
       { "from": "THIRD_PARTY_NOTICES.md", "to": "THIRD_PARTY_NOTICES.md" },
       { "from": "SECURITY.md", "to": "SECURITY.md" },

@@ -2,7 +2,7 @@
 
 **An all-ASCII MIDI file player and live-input DAW for Windows.** Open any `.mid` and watch it drawn as text in 24 live panels, hear it through built-in or SoundFont instruments, play along from a MIDI keyboard, write a piece from scratch and export it as `.mid` or `.mp3`. The file name of the MIDI becomes the big title.
 
-Version 0.1.0, public domain, by River Lyle Reuveni together with GitHub Copilot, December 2026.
+Version **1.0.0 Full-Fixed**, public domain, by River Lyle Reuveni together with GitHub Copilot, December 2026.
 
 ![The welcome screen, in the Violet colours](docs/screenshot-welcome.png)
 
@@ -13,7 +13,7 @@ Version 0.1.0, public domain, by River Lyle Reuveni together with GitHub Copilot
 | | |
 | --- | --- |
 | **What** | An all-ASCII MIDI file player and live-input DAW for Windows |
-| **Version** | 0.1.0, released 6 December 2026 |
+| **Version** | 1.0.0 Full-Fixed, released 6 December 2026 |
 | **Made by** | River Lyle Reuveni ([@TheImortalimp](https://github.com/TheImortalimp)) together with GitHub Copilot |
 | **Website** | <https://www.imortalimp.nl> |
 | **Licence** | Public domain, the [Unlicense](LICENSE) |
@@ -22,13 +22,12 @@ Version 0.1.0, public domain, by River Lyle Reuveni together with GitHub Copilot
 
 ## Download
 
-Every file is on the release page: <https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/tag/v0.1.0>
+| Windows x64 release | Installer (.exe) | Portable (.zip) | Verify |
+| --- | --- | --- | --- |
+| **Current: [1.0.0 Full-Fixed](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/tag/v1.0.0)** | [Install 1.0.0](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/download/v1.0.0/WATW-MiDi-Player-ASCII-1.0.0-win-x64-setup.exe) | [Unzip 1.0.0](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/download/v1.0.0/WATW-MiDi-Player-ASCII-1.0.0-win-x64.zip) | [SHA-256](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/download/v1.0.0/SHA256SUMS.txt) |
+| Previous: [0.1.0 original](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/tag/v0.1.0) | [Install 0.1.0](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/download/v0.1.0/WATW-MiDi-Player-ASCII-0.1.0-win-x64-setup.exe) | [Unzip 0.1.0](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/download/v0.1.0/WATW-MiDi-Player-ASCII-0.1.0-win-x64.zip) | [SHA-256](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/download/v0.1.0/SHA256SUMS.txt) |
 
-| File | Size | What it is |
-| --- | --- | --- |
-| [WATW-MiDi-Player-ASCII-0.1.0-win-x64-setup.exe](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/download/v0.1.0/WATW-MiDi-Player-ASCII-0.1.0-win-x64-setup.exe) | about 150 MB | **Installer** for the current user: choose the folder, get desktop and Start-menu shortcuts, and the player is offered for `.mid`, `.midi`, `.kar` and `.rmi` files. |
-| [WATW-MiDi-Player-ASCII-0.1.0-win-x64.zip](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/download/v0.1.0/WATW-MiDi-Player-ASCII-0.1.0-win-x64.zip) | about 183 MB | **Unpackable zip.** Nothing to install: unzip anywhere and run `WATW MiDi Player ASCII.exe`. |
-| [SHA256SUMS.txt](https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII/releases/download/v0.1.0/SHA256SUMS.txt) | tiny | The SHA-256 checksums of the two downloads. |
+Choose **1.0.0** for live `[W]` windows, mouse-drawn note lengths and mute/solo without pausing. See the [bug fixes and regression smoke test](bugfixes.md).
 
 The licence and all the documents are attached to the release as well, and they are inside both downloads. Requirements: Windows 10 or 11, 64-bit; speakers or headphones; a MIDI keyboard is optional. The program, its sounds and its SoundFont are all in the download.
 
@@ -54,7 +53,7 @@ Every function and every shortcut is described in [MANUAL.md](MANUAL.md).
 * **Write your own.** NEW FROM SCRATCH: name the project, set tempo, meter, key and length, then draw with the pencil or record what you play, with metronome, grid, undo and redo. EDIT A COPY turns any loaded file into an editable copy.
 * **Export.** `.mid` (a file you did not touch is saved byte for byte) or `.mp3` (96 to 320 kbps) rendered offline, levelled to -17 LUFS by default or exported as played.
 * **Remembers.** Colours, volume, engine, MIDI devices, panels, export choices and the window position come back at the next start. **REFRESH** returns to the welcome screen and keeps everything; **RESET** returns to the first-run state.
-* **Windows of their own.** Any panel can move into a window of its own, for a second screen.
+* **Windows of their own.** All 22 panels marked `[W]` can move to a second screen, even during playback or a recorded take.
 * **Offline and narrow.** The program loads only its own content, blocks all network traffic, grants MIDI and nothing else, and reads only files you choose ([SECURITY.md](SECURITY.md)).
 
 ![The piano roll with its velocity lane and chord row, in the Violet colours](docs/screenshot-roll.png)
@@ -112,8 +111,8 @@ npm install                 # Electron, electron-builder, esbuild, SpessaSynth
 npm run fetch:soundfont     # downloads GeneralUser GS; its SHA-256 is pinned and checked
 npm start                   # the desktop app
 npm run web                 # the same page in a browser at http://127.0.0.1:5173 (fewer MIDI features)
-npm test                    # 289 tests, node --test
-npm run smoke               # starts the real app hidden and checks 20 things
+npm test                    # Node test suite
+npm run smoke               # 23 checks in the real app, including native mouse input
 ```
 
 Electron fetches its own program files the first time it runs, which needs a network connection. A recent npm may print that some install scripts were not run; none of them is needed.
@@ -121,7 +120,8 @@ Electron fetches its own program files the first time it runs, which needs a net
 ## Build the installer and the zip
 
 ```
-npm run package:win         # dist\WATW-MiDi-Player-ASCII-0.1.0-win-x64-setup.exe and dist\WATW-MiDi-Player-ASCII-0.1.0-win-x64.zip
+npm run prepackage          # verify SoundFont and rebuild worklets
+npm run package:win         # dist\WATW-MiDi-Player-ASCII-1.0.0-win-x64-setup.exe and dist\WATW-MiDi-Player-ASCII-1.0.0-win-x64.zip
 ```
 
 This fetches the SoundFont, bundles the audio worklets and runs electron-builder. The first build downloads electron-builder's packaging tools. The result is not code-signed.
@@ -145,7 +145,8 @@ docs/           AUDIO.md, FRAMEWORK.md and the screenshots
 | --- | --- |
 | [README.md](README.md) | This file |
 | [MANUAL.md](MANUAL.md) | Every function and every shortcut |
-| [RELEASE.md](RELEASE.md) | The 0.1.0 release notes: downloads, install, what is in it, how it was tested |
+| [RELEASE.md](RELEASE.md) | The current release, downloads and installation |
+| [bugfixes.md](bugfixes.md) | The three playtest regressions and how to repeat the smoke test |
 | [NOTES.md](NOTES.md) | Where it came from, what it echoes, why it is built this way |
 | [docs/AUDIO.md](docs/AUDIO.md) | How the sound is made, levelled and exported |
 | [docs/FRAMEWORK.md](docs/FRAMEWORK.md) | The framework choice, the architecture and the modules |

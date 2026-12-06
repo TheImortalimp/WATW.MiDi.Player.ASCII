@@ -382,6 +382,8 @@ async function runSmokeTest(ctx) {
     mark('selfTest', false, e.message);
   }
 
+  await require('./smoke-input.cjs')(wc, BrowserWindow, result, mark);
+
   // The probes below provoke console errors on purpose (404s, CSP violations).
   collecting = false;
   try {

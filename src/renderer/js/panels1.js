@@ -192,10 +192,27 @@
   };
   // header buttons of the roll in pencil mode: [ - ] [ + ] zoom in time, [ ^ ] [ v ] move the pitch window by an octave
   const HEAD = [[82, 'z-', '[-]'], [86, 'z+', '[+]'], [97, 'up', '[^]'], [101, 'dn', '[v]']];
+  const penCell = function (m, col, row) {
+    if (!m || col < RX || col >= RX + RWID || row < m.Y0 || row >= m.Y0 + NR) return null;
+    return { sec: m.t0 + (col - RX + 0.5) / m.cps, pitch: m.base + (NR - 1 - (row - m.Y0)) * m.spr };
+  };
   panels.push({
     id: 'roll', cols: 106, rows: 42, fps: 30,
-    draw: function (r, S) {
-      const M = S.M, pos = S.pos, nl = M.layers.length, G = geom(S), SPAN = G.span, BEFORE = G.before, cps = G.cps, t0 = pos - BEFORE, t1 = t0 + SPAN;
+    beginStroke: function (col, row, S) {
+      const m = S.rmap, doc = S.doc, start = penCell(m, col, row);
+      if (!(S.pencil && S.kind === 'new' && S.edit && start)) return null;
+      return {
+        col: col, row: row, end: col, t0: m.t0,
+        move: function (x) { this.end = U.clamp(x, RX, RX + RWID - 1); },
+        finish: function (x) {
+          if (S.doc !== doc || !S.pencil) return;
+          this.move(x);
+          S.edit.pencil(start.sec, start.pitch, this.end === col ? undefined : penCell(m, this.end, row).sec);
+        }
+      };
+    },
+    draw: function (r, S, stroke) {
+      const M = S.M, pos = S.pos, nl = M.layers.length, G = geom(S), SPAN = G.span, BEFORE = G.before, cps = G.cps, t0 = stroke ? stroke.t0 : pos - BEFORE, t1 = t0 + SPAN;
       const pen = !!(S.pencil && S.kind === 'new'), R = S.roll;
       let lo, hi, spr, base;
       if (pen) {
@@ -230,7 +247,7 @@
       S.rmap = { t0: t0, cps: cps, base: base, spr: spr, Y0: Y0, before: BEFORE };
 
       r.box(0, 0, 106, 42, pen
-        ? 'PIANO ROLL  (pencil on: click an empty cell to add a note, a note to delete it; ' + SPAN + ' s window)'
+        ? 'PIANO ROLL  (click to add/delete, drag to draw a longer note; ' + SPAN + ' s window)'
         : 'PIANO ROLL  (' + SPAN + ' s window; playhead at ' + (Math.round(BEFORE * 10) / 10) + ' s; ' + spr + ' semitone' + (spr > 1 ? 's' : '') + ' per row; click to seek)');
       if (pen) {
         const g = S.ghost, GR = S.edit ? W.compose.GRIDS[S.edit.grid].name : '';
@@ -323,10 +340,13 @@
         else r.put(x, RY, '.', 2);
       }
       // the cell under the mouse in pencil mode
-      if (pen && S.ghost) r.put(S.ghost.col, S.ghost.row, '+', 1);
+      if (pen && stroke) {
+        r.hline(Math.min(stroke.col, stroke.end), stroke.row, 1 + Math.abs(stroke.end - stroke.col), '-', 1);
+        r.put(stroke.col, stroke.row, '+', 1);
+      } else if (pen && S.ghost) r.put(S.ghost.col, S.ghost.row, '+', 1);
       // playhead
-      const px = RX + Math.round(BEFORE * cps);
-      for (let y = Y0; y <= RY; y++) if (r.get(px, y) === 32 || r.get(px, y) === 58 || r.get(px, y) === 46) r.put(px, y, '|', 0);
+      const px = RX + Math.round((pos - t0) * cps);
+      if (px < RX + RWID && px >= RX) for (let y = Y0; y <= RY; y++) if (r.get(px, y) === 32 || r.get(px, y) === 58 || r.get(px, y) === 46) r.put(px, y, '|', 0);
     },
     click: function (col, row, ev, S) {
       const G = geom(S), m = S.rmap;
@@ -334,8 +354,9 @@
         if (row === 1) {
           for (let i = 0; i < HEAD.length; i++) if (col >= HEAD[i][0] && col < HEAD[i][0] + 3) { rollTool(S, HEAD[i][1]); return; }
         }
-        if (col >= RX && col < RX + RWID && row >= m.Y0 && row < m.Y0 + NR) {
-          if (S.edit) S.edit.pencil(m.t0 + (col - RX + 0.5) / m.cps, m.base + (NR - 1 - (row - m.Y0)) * m.spr);
+        const at = penCell(m, col, row);
+        if (at) {
+          if (S.edit) S.edit.pencil(at.sec, at.pitch);
           return;
         }
       }

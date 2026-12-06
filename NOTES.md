@@ -37,7 +37,7 @@ None of these is copied. The point was to see how far plain characters can go.
 * **-17 LUFS.** The album was mastered to -17 LUFS, so that is what 100% volume means in the player and what the MP3 export aims for. See [docs/AUDIO.md](docs/AUDIO.md).
 * **A narrow window into the computer.** The program loads only its own content, blocks every network request, grants MIDI and nothing else, and reads only files you pick. Nothing is sent anywhere. See [SECURITY.md](SECURITY.md).
 * **Everything is remembered.** The colours, the MIDI devices, the volume and the rest come back at the next start, with REFRESH and RESET as two clearly different ways out.
-* **Tests as a habit.** 289 automated tests, a 20-check smoke test of the packaged program and a 17-check self-test that runs inside the app. Sound was checked by measurement; nobody has sat down and listened critically yet.
+* **Tests as a habit.** The first release had 289 automated tests, a 20-check packaged smoke test and a 17-check in-app self-test. The [1.0.0 playtest fixes](bugfixes.md) added mouse input across redraws to the smoke test.
 * **The installer was tested by installing it.** A real install and uninstall showed that electron-builder's stock uninstall left an empty `.mid`, `.midi`, `.kar` and `.rmi` entry behind, pointing at a file class that no longer existed, and that it writes the open command without quotes around a path that holds spaces. `build/installer.nsh` fixes both, always installs for the current user and never touches the Windows default-app choice.
 
 ## How it was made
@@ -52,7 +52,7 @@ And to everyone who ever shared a program for free.
 
 ## Ideas, not promises
 
-This repository is archived with the 0.1.0 release. The code is public domain, so anyone may pick up any of these:
+This repository is archived with the 1.0.0 Full-Fixed release. The code is public domain, so anyone may pick up any of these:
 
 * Code signing, so that Windows does not warn.
 * Builds for macOS and Linux.

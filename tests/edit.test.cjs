@@ -34,6 +34,15 @@ test('the pencil adds a note on the grid, hears it, and a second click on it rem
   assert.strictEqual(noteCount(S), 0);
 });
 
+test('a backwards pencil stroke spans whole grid cells and undoes as one note', function () {
+  const { S, E } = fresh();
+  E.pencil(1.1, 64, 0.63);
+  const [n] = C.notes(S.doc.song);
+  assert.deepStrictEqual([n.t0, n.t1, n.pitch], [600, 1080, 64]);
+  E.undoStep();
+  assert.strictEqual(noteCount(S), 0);
+});
+
 test('undo and redo walk back and forth, and a new edit clears the redo stack', function () {
   const { S, E } = fresh();
   E.pencil(0.1, 60); E.pencil(0.6, 62); E.pencil(1.1, 64);

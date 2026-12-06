@@ -4,7 +4,7 @@ WATW MiDi Player ASCII is a local desktop program that reads MIDI files and make
 
 ## If you find a problem
 
-This repository is **archived** (read-only) with the 0.1.0 release. GitHub takes no issues, pull requests or security advisories on an archived repository, so a report cannot be filed here and no fix will be published here.
+This repository is **archived** (read-only) with the 1.0.0 release. GitHub takes no issues, pull requests or security advisories on an archived repository, so a report cannot be filed here while it is archived.
 
 * You can write to the author through <https://www.imortalimp.nl>. There is no promise of an answer, a fix or a time frame.
 * The code is public domain, so you may fix it yourself and publish your own build or fork, with no permission needed.
@@ -74,8 +74,8 @@ This repository is **archived** (read-only) with the 0.1.0 release. GitHub takes
 
 ## How the rules were checked
 
-The rules above are tested, not only written. The 289 automated tests include `tests/shell.test.cjs`, which covers the URL and `window.open` policy, the permission grants, the path rules of `app://watw/`, the exact policy text, the file and size rules, the settings and recent-files stores, and that only the top frame of an `app://` page is trusted and the preload repeats the channel names exactly.
+The rules above are tested, not only written. The automated tests include `tests/shell.test.cjs`, which covers the URL and `window.open` policy, the permission grants, the path rules of `app://watw/`, the exact policy text, the file and size rules, the settings and recent-files stores, and that only the top frame of an `app://` page is trusted and the preload repeats the channel names exactly.
 
-The program also tests itself: `--smoke-test` runs 20 checks in the real window (the packaged build included). They try path traversal and other HTTP methods against `app://watw/`, an inline script, an inline event handler, `eval`, `new Function` and a remote script against the policy, notifications, microphone, location and clipboard permissions, the window settings, `window.open` with `file:`, `http:`, `javascript:`, `data:` and `ftp:` addresses, and the file calls with a file nobody opened, a non-MIDI file, a relative path and a 70 KB settings message. Run `npm test` and `npm run smoke` to repeat them.
+The program also tests itself: `--smoke-test` runs 23 checks in the real window (the packaged build included). They try path traversal and other HTTP methods against `app://watw/`, an inline script, an inline event handler, `eval`, `new Function` and a remote script against the policy, notifications, microphone, location and clipboard permissions, the window settings, `window.open` with `file:`, `http:`, `javascript:`, `data:` and `ftp:` addresses, and the file calls with a file nobody opened, a non-MIDI file, a relative path and a 70 KB settings message. The input checks run locally without opening a debugging port. Run `npm test` and `npm run smoke` to repeat them.
 
 The SoundFont is fetched at build time from a pinned revision and its SHA-256 is checked before it is bundled.

@@ -111,7 +111,36 @@
       if (on) pre.title = 'open this panel in a window of its own'; else pre.removeAttribute('title');
       V.S.touch();
     };
+    let strokeClick = false;
+    if (d.beginStroke) {
+      pre.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 || !e.isPrimary || p.stroke) return;
+        strokeClick = false;
+        const c = cell(e);
+        p.stroke = d.beginStroke(c[0], c[1], V.S);
+        if (!p.stroke) return;
+        p.stroke.pointer = e.pointerId;
+        pre.setPointerCapture(e.pointerId);
+        e.preventDefault(); // no native text selection or drag
+        V.S.touch();
+      });
+      pre.addEventListener('pointermove', function (e) {
+        if (!p.stroke || p.stroke.pointer !== e.pointerId) return;
+        p.stroke.move(cell(e)[0]);
+        V.S.touch();
+      });
+      const end = function (e) {
+        const stroke = p.stroke;
+        if (!stroke || stroke.pointer !== e.pointerId) return;
+        p.stroke = null;
+        strokeClick = true;
+        if (e.type === 'pointerup') stroke.finish(cell(e)[0]);
+        V.S.touch();
+      };
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) { pre.addEventListener(type, end); });
+    }
     pre.addEventListener('click', function (e) {
+      if (strokeClick) { strokeClick = false; return; }
       const c = cell(e);
       if (onPop(c)) { if (V.onPopOut) V.onPopOut(d.id); return; }
       if (d.click) { d.click(c[0], c[1], e, V.S); V.S.touch(); }
@@ -321,7 +350,7 @@
         // a panel whose height depends on the document (the rack lists the channels that have notes) follows an edit
         if (typeof p.d.rows === 'function' && p.d.rows(S) !== p.r.rows) sizePanel(p);
         p.r.clear();
-        p.d.draw(p.r, S);
+        p.d.draw(p.r, S, p.stroke);
         if (canPop(p)) p.r.text(p.d.cols - POP_X, 0, POP, p.hot ? 1 : 0);
         const h = p.r.html();
         if (h !== p.html) { p.pre.innerHTML = h; p.html = h; }

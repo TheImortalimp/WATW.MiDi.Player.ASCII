@@ -1,6 +1,6 @@
 # WATW MiDi Player ASCII: manual
 
-*Version 0.1.0, December 2026.* This manual says what every button, key, panel and dialog does. How to install the app is in [README.md](README.md); how the sound is made and levelled is in [docs/AUDIO.md](docs/AUDIO.md).
+*Version 1.0.0, December 2026.* This manual says what every button, key, panel and dialog does. How to install the app is in [README.md](README.md); how the sound is made and levelled is in [docs/AUDIO.md](docs/AUDIO.md).
 
 The whole program is drawn from text characters, and everything can be done with the mouse or with the keyboard alone. Press `?` in the app at any time for the short version of the key list.
 
@@ -190,7 +190,7 @@ Every panel is drawn from the open MIDI file, and a few of them also show the li
 | NOW PLAYING | File type, resolution, size, subdivision and swing, KEY, TEMPO range, METER, current section | none |
 | Instrument rack summary | The 16 channels and the instrument of each | click a channel, or press `I`, to open the rack (stays in the main window) |
 | ARRANGEMENT MAP | Note density of every layer over the whole piece, section starts | click to seek |
-| PIANO ROLL | A 30-row piano roll with a playhead. Default window 16 seconds wide | click to seek; with the pencil on (new projects), click to add or delete a note |
+| PIANO ROLL | A 30-row piano roll with a playhead. Default window 16 seconds wide | click to seek; with the pencil on, click to add/delete or drag to draw a longer note |
 | KEYBOARD | A0 to C8; keys that sound are drawn inverse. A `*` marks a key that you play yourself | none |
 | LAYERS | Per layer: instrument, gain and pan (from controllers 7 and 10), a note-driven level bar | `[M]` mute, `[S]` solo |
 | SPECTRUM ANALYSER | 30 Hz to 16 kHz on a log scale, -100 to -20 dB, with peak hold | none |
@@ -307,7 +307,7 @@ See section 5.2. Without a MIDI keyboard this is the way to play live.
 
 A project starts with the pencil on. You can write in three ways:
 
-* **Pencil (`P`):** click an empty cell of the PIANO ROLL to add a note, click a note to delete it. The length of a drawn note and the snapping come from the **GRID** choice (1/4, 1/8, 1/16, 1/32). Use `[-]`, `[+]`, `[^]`, `[v]` (or `Alt` and `Shift` with the wheel) to move around the roll.
+* **Pencil (`P`):** click an empty cell of the main PIANO ROLL for one grid step, or click a note to delete it. For a longer note, hold the left mouse button on an empty cell, drag horizontally and release. The preview stays on the starting pitch; both ends snap to the **GRID** (1/4, 1/8, 1/16, 1/32), including the release cell. Dragging left works too. One **UNDO** removes the whole stroke. Use `[-]`, `[+]`, `[^]`, `[v]` (or `Alt` and `Shift` with the wheel) to move around the roll.
 * **Record (`R`):** arm recording, then play. The first note you play starts the take; notes are snapped when SETTINGS, MIDI says so. Press `R` again to stop. Turn on **METRO** (`M`) for a click on every beat.
 * **Play and listen:** everything you play goes to the **CH** channel.
 

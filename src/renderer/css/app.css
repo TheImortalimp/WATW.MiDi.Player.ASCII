@@ -27,6 +27,8 @@ em { font-style: normal; color: var(--acc); text-decoration: var(--deco); }
 .half { width: 52ch; flex: none; }
 .panel { margin: 0 0 1.14em 0; scroll-margin-top: 9.5em; }
 .panel > pre.click, .panel > pre.hot { cursor: pointer; }
+/* Hit the persistent panel, not a highlight replaced on the next audio frame. */
+.panel > pre > * { pointer-events: none; }
 #wrap { padding-top: .6em; padding-bottom: 3em; }
 .mark { display: block; height: 0; scroll-margin-top: 9.5em; }
 #probe { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre; font: inherit; }
