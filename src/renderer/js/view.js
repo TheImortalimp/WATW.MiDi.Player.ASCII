@@ -20,7 +20,7 @@
   const LABELS = {
     banner: 'Title', now: 'Now playing', inst: 'Instrument rack', map: 'Arrangement map', roll: 'Piano roll', keys: 'Keyboard', meters: 'Layer meters',
     spectrum: 'Spectrum analyser', spectro: 'Spectrogram', scope: 'Oscilloscope', gonio: 'Goniometer', chroma: 'Chroma wheel', drums: 'Drum grid',
-    tempo: 'Tempo curve', tracker: 'Tracker', monitor: 'MIDI monitor', dyn: 'Dynamics', poly: 'Polyphony', reg: 'Register', heat: 'Pitch heat map',
+    tempo: 'Tempo curve', tracker: 'Tracker', monitor: 'MIDI monitor', dyn: 'Dynamics', poly: 'Polyphony', reg: 'Register', heat: 'Velocity heat map',
     durh: 'Duration histogram', pch: 'Pitch classes', ivl: 'Intervals', sections: 'Sections', foot: 'Help'
   };
   V.label = function (id) { return LABELS[id] || id; };

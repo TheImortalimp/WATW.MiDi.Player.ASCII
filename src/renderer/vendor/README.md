@@ -14,6 +14,6 @@
 
 It is the only LGPL part of the player. It is loaded as its own file (`importScripts` in a Web Worker, or a `<script>` tag as the fallback),
 never bundled into the code of the player, so that it can be replaced: put any build that defines `lamejs.Mp3Encoder(channels, sampleRate, kbps)`
-with `encodeBuffer(left, right)` and `flush()` at this path. The player's own code (MIT) makes no change to it.
+with `encodeBuffer(left, right)` and `flush()` at this path. The player's own code (public domain) makes no change to it.
 
 Everything else under `src/renderer` is the project's own code or is listed in `THIRD_PARTY_NOTICES.md`.

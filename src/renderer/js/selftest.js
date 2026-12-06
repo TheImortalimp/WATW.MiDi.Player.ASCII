@@ -281,13 +281,15 @@
   check('open', 6000, function (c, env) {
     if (!env.fresh) { c.skip('a document is open already'); return; }
     if (!c.ok(!!env.demo, 'no demo bytes: the assets check found none')) return;
+    // a person may have started the sound engine in this window already (a click on a demo, then REFRESH): that is not what is checked here
+    const running = W.S.A !== W.silent;
     W.app.openBytes(env.demo.bytes, env.demo.name + '.mid', '');
     if (!c.ok(!!W.S.M, 'the demo "' + env.demo.name + '" did not open')) return;
     env.opened = true;
     c.ok(W.S.title.toUpperCase().indexOf('GROWTH') >= 0, 'the title of the demo is "' + W.S.title + '"');
     c.ok(!$('bar').hidden && !$('wrap').hidden, 'the header and the panels stay hidden although a document is open');
     c.ok(!W.ui.stack.length, 'a dialog is still open (' + W.ui.stack.length + ')');
-    c.ok(W.S.A === W.silent, 'opening a demo started the sound engine');
+    c.ok(running || W.S.A === W.silent, 'opening a demo started the sound engine');
   });
 
   check('menu', 4000, async function (c) {

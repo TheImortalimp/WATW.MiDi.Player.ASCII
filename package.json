@@ -2,7 +2,7 @@
   "name": "watw-midi-player-ascii",
   "productName": "WATW MiDi Player ASCII",
   "version": "0.1.0",
-  "description": "An all-ASCII MIDI file player and live-input DAW: 24 visualizers, 12 colour themes (black/white, inverted, high-contrast, violet/cyan, crimson/green), built-in synth plus SoundFont instruments.",
+  "description": "An all-ASCII MIDI file player and live-input DAW: 24 ASCII panels, 12 colour themes (black/white, inverted, high-contrast, violet/cyan, crimson/green), built-in synth plus SoundFont instruments.",
   "author": {
     "name": "River Lyle Reuveni",
     "url": "https://www.imortalimp.nl"
@@ -12,7 +12,7 @@
     "type": "git",
     "url": "git+https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII.git"
   },
-  "license": "MIT",
+  "license": "Unlicense",
   "private": true,
   "main": "src/main/main.cjs",
   "engines": {
@@ -47,6 +47,7 @@
       "buildResources": "build"
     },
     "asar": true,
+    "publish": null,
     "files": [
       "src/**/*",
       "samples/**/*",
@@ -66,6 +67,19 @@
         ]
       }
     ],
+    "extraFiles": [
+      { "from": "LICENSE", "to": "LICENSE.txt" },
+      { "from": "README.md", "to": "README.md" },
+      { "from": "MANUAL.md", "to": "MANUAL.md" },
+      { "from": "RELEASE.md", "to": "RELEASE.md" },
+      { "from": "NOTES.md", "to": "NOTES.md" },
+      { "from": "THIRD_PARTY_NOTICES.md", "to": "THIRD_PARTY_NOTICES.md" },
+      { "from": "SECURITY.md", "to": "SECURITY.md" },
+      { "from": "docs", "to": "docs" },
+      { "from": "node_modules/spessasynth_core/LICENSE", "to": "licenses/Apache-2.0.txt" },
+      { "from": "node_modules/fflate/LICENSE", "to": "licenses/fflate-MIT.txt" },
+      { "from": "src/renderer/vendor/LGPL-3.0.txt", "to": "licenses/LGPL-3.0.txt" }
+    ],
     "fileAssociations": [
       {
         "ext": [
@@ -74,14 +88,14 @@
           "kar",
           "rmi"
         ],
-        "name": "MIDI sequence",
+        "name": "WATW.MiDi.Player.ASCII.Sequence",
         "description": "MIDI sequence",
         "role": "Viewer"
       }
     ],
     "win": {
       "icon": "build/icon.ico",
-      "artifactName": "WATW-MiDi-Player-ASCII-${version}-${os}-${arch}-setup.${ext}",
+      "artifactName": "WATW-MiDi-Player-ASCII-${version}-${os}-${arch}.${ext}",
       "target": [
         {
           "target": "nsis",
@@ -96,9 +110,6 @@
           ]
         }
       ]
-    },
-    "zip": {
-      "artifactName": "WATW-MiDi-Player-ASCII-${version}-${os}-${arch}-portable.${ext}"
     },
     "nsis": {
       "oneClick": false,

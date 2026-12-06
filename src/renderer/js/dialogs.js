@@ -55,7 +55,7 @@
     const inner = 96, recents = (ctx.recents || []).slice(0, 9), demos = ctx.samples || [];
     const dlg = ui.dialog({ title: APP.name, width: inner + 4, closable: false, full: true });
 
-    const tag = 'v' + APP.version + '  |  open source (MIT)  |  made with GitHub Copilot';
+    const tag = 'v' + APP.version + '  |  public domain, free to share  |  made with GitHub Copilot';
     W.banner.draw({ title: APP.caps, sub: 'play, watch and write MIDI as text', tag: tag }, inner).html(true).split('\n').forEach(function (h) {
       dlg.row({ h: h, len: inner });
     });
@@ -207,7 +207,7 @@
     dlg.text('  they open in windows that you can move to a second screen. The sound, the editing');
     dlg.text('  and the file stay here; play, pause, seek, mute and volume work in both');
     dlg.rule('about');
-    dlg.text('  ' + APP.name + ' ' + APP.version + '  |  MIT licence');
+    dlg.text('  ' + APP.name + ' ' + APP.version + '  |  public domain (Unlicense), free to share');
     dlg.text('  ' + APP.repo);
     dlg.text('  made by @TheImortalimp with GitHub Copilot');
     dlg.text('  the open-source parts and their licences are listed in THIRD_PARTY_NOTICES.md');

@@ -666,3 +666,14 @@ test('saving settings repaints the windows, and a failing repaint does not fail 
   assert.throws(() => save({ senderFrame: { url: 'https://evil.example/', parent: null } }, {}), /blocked/);
   assert.equal(saved.length, 2);
 });
+
+test('installer: the uninstall clean-up names the file class electron-builder registers, and installs stay per-user', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8'));
+  const nsh = fs.readFileSync(path.join(REPO, 'build', 'installer.nsh'), 'utf8');
+  const assoc = pkg.build.fileAssociations[0];
+  assert.match(assoc.name, /^[A-Za-z][A-Za-z0-9.]{0,38}$/, 'a ProgId has no spaces and at most 39 characters');
+  assert.ok(nsh.includes(`!define WATW_FILECLASS "${assoc.name}"`));
+  for (const ext of assoc.ext) assert.ok(nsh.includes(`!insertmacro watwDropFileType "${ext}"`), ext);
+  assert.match(nsh, /!macro customInstallMode\s+StrCpy \$isForceCurrentInstall "1"/);
+  assert.ok(nsh.includes('shell\\open\\command" "" `"$appExe" "%1"`'), 'the open command quotes the program path');
+});
