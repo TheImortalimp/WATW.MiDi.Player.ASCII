@@ -63,6 +63,7 @@ button.sw[aria-pressed="true"] { outline: 2px solid var(--acc); outline-offset: 
 /* ---- sticky header: menu, transport, seek bar ---- */
 #bar { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--fg); padding: .3em 0 .25em; }
 .mrow { display: flex; flex-wrap: wrap; gap: 0 1.5ch; margin-bottom: .15em; white-space: pre; align-items: flex-start; }
+#menu { column-gap: 1ch; } /* 95 columns of buttons: with 1.5ch gaps the last one no longer fits in 106 */
 .mrow .sep { color: var(--dim); }
 .mrow .fill { flex: 1 1 auto; }
 #vol { color: var(--dim); }
@@ -89,6 +90,8 @@ button.sw[aria-pressed="true"] { outline: 2px solid var(--acc); outline-offset: 
 .dlg button.row-btn { display: inline-block; text-align: left; }
 .dlg button.item.sel { background: var(--zebra); }
 .dlg button.item:hover, .dlg button.item:focus-visible { background: var(--fg); color: var(--bg); }
+.dlg .sb { color: var(--dim); cursor: pointer; }
+.dlg .cnt { color: var(--dim); }
 .drop {
   position: fixed; inset: .8em; z-index: 200; border: 2px dashed var(--fg); background: color-mix(in srgb, var(--bg) 82%, transparent);
   display: flex; align-items: center; justify-content: center; pointer-events: none; white-space: pre; text-align: center;

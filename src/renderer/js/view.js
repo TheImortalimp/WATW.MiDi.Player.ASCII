@@ -227,6 +227,8 @@
       if (ts - p.last < 1000 / p.d.fps - 4) continue;
       p.last = ts;
       try {
+        // a panel whose height depends on the document (the rack lists the channels that have notes) follows an edit
+        if (typeof p.d.rows === 'function' && p.d.rows(S) !== p.r.rows) sizePanel(p);
         p.r.clear();
         p.d.draw(p.r, S);
         const h = p.r.html();

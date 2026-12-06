@@ -95,6 +95,32 @@ test('renaming changes the banner title, the file name and the title inside the 
   assert.strictEqual(S.doc.song.tracks[0].name, 'Night Train', 'undo does not bring the old title back');
 });
 
+test('an instrument written into a new project is one undo step, and is heard at once only while the song plays', function () {
+  const { S, E } = fresh();
+  let refreshed = 0;
+  S.A = Object.assign({}, W.silent, { refresh: function () { refreshed++; } });
+  E.target = 2;
+  assert.strictEqual(E.setInstrument(2, { prog: 56, bank: 0, lsb: 0 }), true);
+  assert.deepStrictEqual(C.instrumentOf(S.doc.song, 2), { prog: 56, bank: 0, lsb: 0 });
+  assert.strictEqual(refreshed, 0, 'with the transport stopped reload() sets the engines up');
+  E.pencil(0.1, 70);
+  assert.strictEqual(S.info.layers.filter(function (l) { return l.ch === 2; })[0].gm, 56, 'the analysis follows');
+
+  S.playing = true;
+  E.setInstrument(2, { prog: 57, bank: 0, lsb: 0 });
+  assert.strictEqual(refreshed, 1);
+  E.pencil(0.6, 72);
+  assert.strictEqual(refreshed, 1, 'a note is no reason to set the engines up again');
+  E.undoStep();
+  assert.strictEqual(refreshed, 1);
+  E.undoStep();
+  assert.deepStrictEqual(C.instrumentOf(S.doc.song, 2), { prog: 56, bank: 0, lsb: 0 }, 'undo brings the old instrument back');
+  assert.strictEqual(refreshed, 2, 'and the engines hear it');
+  E.redoStep();
+  assert.deepStrictEqual(C.instrumentOf(S.doc.song, 2), { prog: 57, bank: 0, lsb: 0 });
+  S.playing = false;
+});
+
 test('a loaded file is not edited, but can be copied into an editable project', function () {
   const S = W.makeState();
   const E = W.edit.attach(S);
@@ -110,6 +136,27 @@ test('a loaded file is not edited, but can be copied into an editable project', 
   assert.ok(Math.abs(copy.info.dur - doc.info.dur) < 0.01);
   S.setDoc(copy);
   assert.ok(E.pencil(1, 60));
+});
+
+test('a copy of a loaded file takes the instruments chosen in the rack along, and the file itself stays as it was', function () {
+  const S = W.makeState();
+  const E = W.edit.attach(S);
+  const s = samples()[0];
+  const doc = W.doc.fromBytes(s.bytes, s.name);
+  S.setDoc(doc);
+  const own = JSON.stringify(C.instruments(doc.song));
+  const rack = [];
+  for (let c = 0; c < 16; c++) rack.push({ engine: 'auto', prog: -1, bank: 0, lsb: 0 });
+  rack[0] = { engine: 'watw', prog: 73, bank: 0, lsb: 0 };
+  rack[12] = { engine: 'auto', prog: 24, bank: 8, lsb: 1 };
+  S.A = Object.assign({}, W.silent, { rack: rack });
+  const copy = E.copy();
+  assert.deepStrictEqual(C.instrumentOf(copy.song, 0), { prog: 73, bank: 0, lsb: 0 });
+  assert.deepStrictEqual(C.instrumentOf(copy.song, 12), { prog: 24, bank: 8, lsb: 1 }, 'also a channel the file does not use');
+  assert.strictEqual(JSON.stringify(C.instruments(doc.song)), own);
+  assert.strictEqual(copy.info.layers.filter(function (l) { return l.ch === 0; })[0].gm, 73);
+  S.A = W.silent;
+  assert.strictEqual(JSON.stringify(C.instruments(E.copy().song)), own, 'without a rack the copy keeps the file\'s own instruments');
 });
 
 const rollOf = function () { return W.panels.filter(function (p) { return p.id === 'roll'; })[0]; };

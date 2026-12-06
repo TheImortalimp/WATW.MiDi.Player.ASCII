@@ -670,6 +670,23 @@ test('worklet: ping is answered with its id (everything before it has been recei
   assert.deepEqual(w.posted.filter((m) => m.type === 'pong'), [{ type: 'pong', id: 7 }]);
 });
 
+test('worklet: the list of instruments follows ready and has the shape of the SoundFont engine list', async () => {
+  const w = await makeProcessor();
+  assert.deepEqual(w.posted.map((m) => m.type), ['ready', 'presets']);
+  const list = w.posted[1].list, { prog } = await mods();
+  assert.equal(list.length, 128 + 16 + 7);
+  assert.deepEqual(list.slice(0, 3).map((p) => p.name), ['Acoustic Grand Piano', 'Bright Acoustic Piano', 'Electric Grand Piano']);
+  assert.deepEqual(list.filter((p) => p.bank === 1).map((p) => p.name), prog.ORIGINALS);
+  assert.deepEqual(list.filter((p) => p.bank === 128).map((p) => p.program + ':' + p.name),
+    ['0:Standard', '8:Room', '16:Power', '24:Electronic', '25:TR-808', '32:Jazz', '40:Brush']);
+  assert.ok(list.every((p) => Number.isInteger(p.bank) && Number.isInteger(p.program) && typeof p.name === 'string' && p.name));
+  assert.ok(list.filter((p) => p.bank === 128).every((p) => prog.drumKit(p.program) === p.program), 'every listed kit exists');
+  // each entry is something the synth really plays: a melodic bank/program resolves to a preset with that name
+  const { gm, originals } = prog.allPresets();
+  assert.equal(prog.melodicPreset(1, 5), originals[5]);
+  assert.equal(prog.melodicPreset(0, 5), gm[5]);
+});
+
 test('worklet: events in the past or with when <= 0 fire at the start of the next quantum', async () => {
   const w = await makeProcessor();
   w.env.frame = 128 * 100;

@@ -209,6 +209,49 @@
     return p;
   };
 
+  // The instrument a channel starts with is a program change at tick 0, behind a bank select (CC 0, CC 32) when the bank is not 0.
+  // Gives the channel that one instrument for the whole song: its earlier program and bank changes are replaced.
+  C.setInstrument = function (song, ch, o) {
+    ch = clamp(Math.round(ch), 0, 15);
+    const prog = clamp(Math.round(o.prog), 0, 127), bank = clamp(Math.round(o.bank || 0), 0, 127), lsb = clamp(Math.round(o.lsb || 0), 0, 127);
+    // the track comes first: a track that holds nothing but the old program change would not be found afterwards
+    const home = C.trackFor(song, ch, true);
+    song.tracks.forEach(function (tr) {
+      const ev = tr.events;
+      for (let i = ev.length - 1; i >= 0; i--) {
+        const e = ev[i];
+        if (e.c === ch && (e.s === 0xC0 || (e.s === 0xB0 && (e.a === 0 || e.a === 32)))) ev.splice(i, 1);
+      }
+    });
+    if (bank) insert(home, { t: 0, s: 0xB0, c: ch, a: 0, b: bank });
+    if (lsb) insert(home, { t: 0, s: 0xB0, c: ch, a: 32, b: lsb });
+    insert(home, { t: 0, s: 0xC0, c: ch, a: prog, b: 0 });
+    return { prog: prog, bank: bank, lsb: lsb };
+  };
+
+  // What every channel starts with according to the song: 16 entries, {prog, bank, lsb} or null where nothing asks for a program.
+  // The earliest program change of a channel wins, with the bank select that came before it in its own track.
+  C.instruments = function (song) {
+    const out = [];
+    for (let c = 0; c < 16; c++) out.push(null);
+    song.tracks.forEach(function (tr) {
+      const bank = [], lsb = [], seen = [];
+      for (let c = 0; c < 16; c++) { bank.push(0); lsb.push(0); seen.push(false); }
+      tr.events.forEach(function (e) {
+        if (e.c === undefined || e.c < 0 || e.c > 15) return;
+        if (e.s === 0xB0) {
+          if (e.a === 0) bank[e.c] = e.b;
+          else if (e.a === 32) lsb[e.c] = e.b;
+        } else if (e.s === 0xC0 && !seen[e.c]) {
+          seen[e.c] = true;
+          if (!out[e.c] || e.t < out[e.c].t) out[e.c] = { prog: e.a, bank: bank[e.c], lsb: lsb[e.c], t: e.t };
+        }
+      });
+    });
+    return out.map(function (o) { return o ? { prog: o.prog, bank: o.bank, lsb: o.lsb } : null; });
+  };
+  C.instrumentOf = function (song, ch) { return C.instruments(song)[ch & 15]; };
+
   // live events stamped in seconds of song time [{sec, s, c, a, b}] -> notes and a few controllers merged into the song.
   //   o.ch      record everything to this channel (default: each event keeps its own)
   //   o.grid    snap note starts to this many ticks (0 = leave as played); a note keeps its length

@@ -366,7 +366,24 @@
       ['engine', 'prog', 'bank', 'lsb'].forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; });
       A.refresh();
     },
+    // every channel back to the file's own instruments (and the default engine unless keepEngines); the caller sets the audio up again
+    resetRack: function (keepEngines) {
+      rack.forEach(function (r) {
+        if (!keepEngines) r.engine = 'auto';
+        r.prog = -1; r.bank = 0; r.lsb = 0;
+      });
+    },
     presets: function (id) { const e = A.eng[id]; return e && e.presets ? e.presets : null; },
+    // the engine that plays a channel now: 'sf', 'watw', 'out', or '' when nothing can
+    routeOf: function (ch) { return A.ctx ? route(ch) : ''; },
+    // starts an engine that nothing needed yet (only the preferred one is loaded at the start), so that a channel can be given to it
+    ensure: function (id) {
+      const e = A.eng[id];
+      if (!e) return Promise.reject(new Error('unknown sound engine ' + id));
+      if (!A.ctx) return Promise.reject(new Error('the sound engine is not started'));
+      if (e.state === 'ready') return Promise.resolve(e);
+      return e.load().then(function () { A.refresh(); A.info(); return e; });
+    },
     loadFont: function (name, bytes) {
       const e = A.eng.sf;
       if (!e.node) return Promise.reject(new Error('the SoundFont engine is not running'));

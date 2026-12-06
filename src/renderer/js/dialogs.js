@@ -188,6 +188,12 @@
     dlg.text('  REFRESH   back to the welcome screen, every setting is kept');
     dlg.text('  RESET     every setting back to the first-run defaults, then the welcome screen');
     dlg.text('  in a web browser CTRL+O, CTRL+N, CTRL+S may belong to the browser: use the buttons');
+    dlg.rule('instruments (the INSTRUMENTS button, or I)');
+    dlg.text('  choose the instrument and the sound engine of each channel, and hear it at once');
+    dlg.text('  a loaded file is not changed (the choice is for listening and for the export);');
+    dlg.text('  in a new project the choice is written into the project, UNDO takes it back');
+    dlg.text(kr('UP DOWN', 'channel', 'RIGHT LEFT', 'into the list / back'));
+    dlg.text(kr('TYPE', 'filter the list', 'ENTER', 'choose and play'));
     dlg.rule('composing: new projects');
     dlg.text(kr('P', 'pencil: click the piano roll', '', ''));
     dlg.text('                to add a note, click a note to delete it');

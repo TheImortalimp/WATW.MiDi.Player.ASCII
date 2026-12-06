@@ -1,11 +1,12 @@
 /* WATW synth worklet: the self-coded General MIDI synthesizer behind the shared audio-worklet protocol (processor 'watw-synth').
-   Messages in (see handle): midi, sysex, flush, panic, reset, config, ping. Messages out: ready, stats, error, pong (the answer to ping: messages are
-   handled in order, so it proves that everything sent before the ping has been received).
+   Messages in (see handle): midi, sysex, flush, panic, reset, config, ping. Messages out: ready, presets (the list of instruments, right after ready), stats,
+   error, pong (the answer to ping: messages are handled in order, so it proves that everything sent before the ping has been received).
    SynthEngine is plain JavaScript with an injected sample rate / frame counter / outbox so Node tests drive it without
    AudioWorklet globals; createProcessorClass() wraps it for any AudioWorkletProcessor base class and the registration at
    the bottom only runs inside a worklet scope. Events are scheduled with sample accuracy through BlockQueue. */
 
 import { Synth } from './synth-core.mjs';
+import { presetList } from './synth-programs.mjs';
 import { BlockQueue, frameOf } from './block-queue.mjs';
 
 const STATS_SECONDS = 0.1;
@@ -178,6 +179,7 @@ export function createProcessorClass(Base, env) {
       });
       this.port.onmessage = (e) => this.engine.handle(e.data);
       this.port.postMessage({ type: 'ready' });
+      this.port.postMessage({ type: 'presets', list: presetList() });
     }
 
     process(inputs, outputs) {

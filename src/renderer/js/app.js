@@ -61,6 +61,7 @@
     sep(m);
     B.dev = mk(m, 'DEVICES', function () { openSettings('midi'); }, { id: 'm-dev', title: 'Choose the MIDI keyboard or controller' });
     B.set = mk(m, 'SETTINGS', function () { openSettings(); }, { id: 'm-set', title: 'Devices, sound, colours and keys (S)' });
+    B.inst = mk(m, 'INSTRUMENTS', openRack, { id: 'm-inst', title: 'The instrument and the sound engine of each channel (I)' });
     sep(m);
     B.refresh = mk(m, 'REFRESH', refresh, { id: 'm-refresh', title: 'Back to the welcome screen. Every setting is kept (F5)' });
     B.reset = mk(m, 'RESET', resetAll, { id: 'm-reset', cls: 'danger', title: 'Every setting back to the first-run defaults, then the welcome screen' });
@@ -131,6 +132,7 @@
     tog(B.keys, ST.get('midi.kbd'));
     B.play.disabled = B.stop.disabled = B.rew.disabled = !has;
     B.export.disabled = !has;
+    B.inst.disabled = !has;
     drawVol();
   }
 
@@ -229,7 +231,7 @@
   function editCopy() {
     if (!S.doc || S.doc.kind !== 'file') return;
     const pos = S.pos, doc = E.copy();
-    openDoc(doc);
+    openDoc(doc, true);
     S.seek(pos);
     say('Editing a copy of ' + doc.title + '. The original file is not changed.');
   }
@@ -267,7 +269,8 @@
   }
 
   // ---------------------------------------------------------------- opening, creating, leaving documents
-  function openDoc(doc) {
+  // keep: the copy of a file that was made with EDIT A COPY already has the rack's instruments in it, so only the pins are cleared and the engines stay
+  function openDoc(doc, keep) {
     if (S.rec) E.arm(false);
     S.stop();
     ui.closeAll();
@@ -276,6 +279,7 @@
     S.pencil = doc.kind === 'new';
     S.ghost = null;
     E.resetHistory();
+    if (W.audio && W.audio.resetRack) W.audio.resetRack(!!keep);
     S.A.load(S.M);
     $('bar').hidden = false;
     $('wrap').hidden = false;
@@ -450,6 +454,11 @@
     if (W.exportDialog) W.exportDialog.open();
     else dialogs.alert({ title: 'Export', text: 'The export dialog is not part of this build.' });
   }
+  function openRack(ch) {
+    if (!S.M) return;
+    if (W.instDialog) W.instDialog.open(typeof ch === 'number' ? ch : undefined);
+    else dialogs.alert({ title: 'Instruments', text: 'The instrument rack is not part of this build.' });
+  }
 
   // ---------------------------------------------------------------- keys
   // the computer keyboard as a piano, by physical key so that it works on every layout: two rows, an octave each
@@ -530,6 +539,7 @@
       case 'r': toggleRec(); break;
       case 't': cycleTheme(e.shiftKey ? -1 : 1); break;
       case 's': openSettings(); break;
+      case 'i': if (has) openRack(); break;
       default:
         if (has && k >= '0' && k <= '9') S.seek((+k) / 10 * S.M.total);
     }
@@ -701,7 +711,7 @@
     } catch (e) { fatal(e); }
   }
 
-  Object.assign(App, { openBytes: function (b, n, p) { return openBytes(b, n, p); }, openSample: openSample, goHome: goHome, refresh: refresh, resetAll: resetAll,
+  Object.assign(App, { openBytes: function (b, n, p) { return openBytes(b, n, p); }, openSample: openSample, goHome: goHome, refresh: refresh, resetAll: resetAll, openRack: openRack,
     newProject: newProject, ensureAudio: function () { return ensureAudio(); }, cycleTheme: cycleTheme, openDoc: openDoc, onKeyDown: onKeyDown });
 
   const go = function () { start(); };

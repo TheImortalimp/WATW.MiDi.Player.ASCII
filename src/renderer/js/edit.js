@@ -15,6 +15,10 @@
       const gridTicks = function (song) { return C.gridTicks(song, C.GRIDS[clamp(E.grid, 0, C.GRIDS.length - 1)].div); };
       const reload = function () { if (S.A.reload) S.A.reload(S.M); else S.A.load(S.M); };
       const snap = function () { return { tracks: C.snapshot(S.doc.song), minEnd: S.doc.minEnd }; };
+      // The engines learn the song's instruments when they are set up. A change of instrument while the song plays only reaches them
+      // when they are set up again; with the transport stopped, reload() does that already.
+      const heardInstruments = function () { return JSON.stringify(C.instruments(S.doc.song)); };
+      const instrumentsChanged = function (was) { if (S.playing && S.A.refresh && heardInstruments() !== was) S.A.refresh(); };
 
       // the song was changed: analyse it again and tell the audio, keeping the position and the mute / solo choices
       E.commit = function () {
@@ -30,18 +34,19 @@
       // runs fn(song) as one undo step; fn returns false when it changed nothing
       E.apply = function (fn) {
         if (!can()) return false;
-        const before = snap();
+        const before = snap(), was = heardInstruments();
         const res = fn(S.doc.song);
         if (res === false || res === null) return false;
         E.undo.push(before);
         if (E.undo.length > DEPTH) E.undo.shift();
         E.redo.length = 0;
         E.commit();
+        instrumentsChanged(was);
         return true;
       };
 
       const restore = function (s) {
-        const doc = S.doc;
+        const doc = S.doc, was = heardInstruments();
         C.restore(doc.song, s.tracks);
         C.setTitle(doc.song, doc.title);
         doc.minEnd = s.minEnd;
@@ -49,6 +54,7 @@
         W.doc.reanalyse(doc);
         S.setDoc(doc, true);
         reload();
+        instrumentsChanged(was);
         S.emit('edit');
       };
       E.undoStep = function () {
@@ -151,12 +157,20 @@
         S.emit('edit');
         return title;
       };
-      // an editable project made from the open file; the file itself is never changed
+      // an editable project made from the open file; the file itself is never changed. What was chosen in the instrument rack
+      // for listening to the file becomes part of the copy.
       E.copy = function () {
         const doc = S.doc;
         if (!doc) return null;
         const song = W.midi.parse(W.midi.write(doc.song));
+        const rack = S.A && S.A.rack;
+        if (rack) rack.forEach(function (r, ch) { if (r.prog >= 0) C.setInstrument(song, ch, { prog: r.prog, bank: r.bank, lsb: r.lsb }); });
         return W.doc.fromSong(song, { kind: 'new', title: doc.title, fileName: C.fileSafe(doc.title) + '.mid', minEnd: doc.info.endTick, dirty: true });
+      };
+
+      // the instrument of a channel for the whole song, as one undo step (o = {prog, bank, lsb})
+      E.setInstrument = function (ch, o) {
+        return E.apply(function (song) { C.setInstrument(song, ch, o); return true; });
       };
 
       return E;

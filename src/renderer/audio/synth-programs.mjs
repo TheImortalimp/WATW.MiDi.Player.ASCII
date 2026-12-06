@@ -296,3 +296,13 @@ export function drumPreset(kitProg, note) {
 }
 
 export function allPresets() { return { gm: GM, originals: ORIG }; }
+
+/* The presets as the SoundFont engine reports its own ({bank, program, name}), for the instrument lists of the interface: General MIDI in bank 0,
+   the WATW Originals in bank 1 and the drum kits in bank 128 (a drum channel picks its kit by program number). */
+export function presetList() {
+  const list = [];
+  for (let i = 0; i < GM_NAMES.length; i++) list.push({ bank: 0, program: i, name: GM_NAMES[i] });
+  for (let i = 0; i < ORIGINALS.length; i++) list.push({ bank: 1, program: i, name: ORIGINALS[i], family: 'Original' });
+  for (const k of DRUM_KITS) list.push({ bank: 128, program: k, name: DRUM_KIT_NAMES[k] });
+  return list;
+}

@@ -286,6 +286,8 @@
       if (D.closable) { e.preventDefault(); D.close('esc'); }
       return;
     }
+    // a dialog with its own focus order (two panes, lists) handles Tab, arrows and paging itself; it returns true when it used the key
+    if (D.nav && D.nav(e, tg)) { e.preventDefault(); return; }
     if (e.key === 'Tab') {
       const f = D.focusables();
       if (!f.length) { e.preventDefault(); return; }
