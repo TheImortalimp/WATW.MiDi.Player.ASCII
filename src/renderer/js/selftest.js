@@ -290,7 +290,7 @@
     c.ok(W.S.A === W.silent, 'opening a demo started the sound engine');
   });
 
-  check('menu', 4000, function (c) {
+  check('menu', 4000, async function (c) {
     const S = W.S;
     if (!S || !S.M) { c.skip('no document is open'); return; }
     ['t-play', 't-rew', 't-stop', 't-loop', 't-vdn', 't-vup', 'm-new', 'm-load', 'm-export', 'm-dev', 'm-set', 'm-inst', 'm-refresh', 'm-reset', 'm-help'].forEach(function (id) {
@@ -301,6 +301,8 @@
     c.ok(!bar.hidden && buttons.length >= 20, 'the header shows ' + buttons.length + ' buttons');
     [].forEach.call(buttons, function (b) { c.ok(named(b), 'a header button has no accessible name: ' + b.outerHTML.slice(0, 80)); });
     c.ok(bar.querySelectorAll('button.sw').length === W.themes.list.length, 'the header has ' + bar.querySelectorAll('button.sw').length + ' theme buttons');
+    // the frame loop draws the seek bar a moment after a document opens (a hidden window can take a little longer)
+    for (let t0 = now(); !($('seek') && $('seek').textContent.length > 20) && now() - t0 < 1500;) await sleep(25);
     c.ok(!!$('seek') && $('seek').textContent.length > 20, 'the seek bar is empty');
     c.ok($('app').getAttribute('inert') === null, 'the page is inert although no dialog is open');
   });
