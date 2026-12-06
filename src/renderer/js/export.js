@@ -5,7 +5,9 @@
    W.exporter.markSaved(S, bytes)      the document is saved: its changes are no longer "unsaved"
    W.exporter.mp3(S, o)                -> task {promise, cancel()}; the promise gives {bytes, seconds, kbps, sampleRate, lufs, peakDb, engines, warnings,
                                           level, gainDb, beforeLufs, limitDb, reached, silent}
-       o.kbps, o.tail, o.level (default: the settings)   o.onProgress(total 0..1, stage)   stage: engines | events | render | measure or level | encode
+       o.kbps, o.tail, o.level, o.engine, o.quality, o.reverb (default: the settings)   o.rack (default: the instrument rack of the player)
+       o.onProgress(total 0..1, stage)
+       stage: engines | events | render | measure or level | encode
        The sound is what the player plays: the same engines, SoundFont, instrument rack and effects, at full level, without the metronome.
        level 'album' (the default) then sets the loudness to X.TARGET LUFS, with a look-ahead limiter at X.CEILING dBFS (W.loudness.normalize);
        'raw' keeps it as the engine plays it. lufs and peakDb are those of the file (null for silence), beforeLufs those before the level was set
@@ -117,10 +119,11 @@
       if (!S.M) throw new Error('nothing is open');
       if (!W.offline || !W.offline.available) throw new Error('Web Audio with audio worklets is not available here, so the sound cannot be rendered');
       say('engines', 0);
-      const rack = A && A.rack ? A.rack.map(function (r) { return { engine: r.engine, prog: r.prog, bank: r.bank, lsb: r.lsb }; }) : [];
+      const rack = o.rack || (A && A.rack ? A.rack.map(function (r) { return { engine: r.engine, prog: r.prog, bank: r.bank, lsb: r.lsb }; }) : []);
       const r = await hold(W.offline.render(S.M, {
-        engine: ST.get('audio.engine'), rack: rack, aud: X.audible(S), sampleRate: RATE, tail: tail,
-        reverb: ST.get('audio.reverb'), quality: ST.get('audio.quality'), font: A && A.fontSource ? A.fontSource : undefined,
+        engine: o.engine || ST.get('audio.engine'), rack: rack, aud: X.audible(S), sampleRate: RATE, tail: tail,
+        reverb: o.reverb !== undefined ? o.reverb : ST.get('audio.reverb'), quality: o.quality || ST.get('audio.quality'),
+        font: A && A.fontSource ? A.fontSource : undefined,
         onStage: function (s) { say(s, 0); },
         onProgress: function (f) { say('render', f); },
         cancel: function () { return task.cancelled; }

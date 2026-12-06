@@ -689,9 +689,15 @@
       V.error((e.message || 'error') + (e.filename ? ' (' + String(e.filename).replace(/^.*[\\\/]/, '') + ':' + e.lineno + ')' : ''));
     });
     window.addEventListener('unhandledrejection', function (e) { V.error('unhandled: ' + ((e.reason && e.reason.message) || e.reason)); });
-    const warm = function () { ensureAudio(); };
-    document.addEventListener('pointerdown', warm, { once: true, capture: true });
-    document.addEventListener('keydown', warm, { once: true, capture: true });
+    // the sound engine starts with the first real key or click; an event that a script made up is no gesture (and the self-test must stay silent)
+    const warm = function (e) {
+      if (e && e.isTrusted === false) return;
+      document.removeEventListener('pointerdown', warm, true);
+      document.removeEventListener('keydown', warm, true);
+      ensureAudio();
+    };
+    document.addEventListener('pointerdown', warm, true);
+    document.addEventListener('keydown', warm, true);
     ui.globalKey = function (e) {
       if (e.key === 't' || e.key === 'T') { e.preventDefault(); cycleTheme(e.shiftKey ? -1 : 1); }
     };
