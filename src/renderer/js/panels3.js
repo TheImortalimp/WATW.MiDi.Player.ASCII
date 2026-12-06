@@ -9,22 +9,21 @@
     for (let y = y0; y <= y1; y++) if (r.get(x, y) === 32) r.put(x, y, '|');
   }
 
-  // ---------------------------------------------------------------- dynamics: velocity per bar, master gain automation, section dynamics
+  // ---------------------------------------------------------------- dynamics: velocity per bar and estimated loudness
   const DH = 12;
+  // position in bars (fractional) at the current time
+  function barPos(a) { return a.bar + (a.inBar + a.frac) / a.n; }
   panels.push({
     id: 'dyn', cols: 106, rows: DH + 6, fps: 6,
     draw: function (r, S) {
-      const M = S.M, T = M.trk, st = M.stats, nb = T.nbars;
-      r.box(0, 0, 106, DH + 6, 'DYNAMICS PER BAR  (# mean note velocity, m master gain automation, d section dynamics)');
+      const M = S.M, st = M.stats, nb = M.nbars;
+      r.box(0, 0, 106, DH + 6, 'DYNAMICS PER BAR  (# mean note velocity, d estimated loudness from velocity and note density)');
       for (let x = 0; x < GW; x++) {
-        const b0 = Math.floor(x * nb / GW), b1 = Math.max(b0 + 1, Math.floor((x + 1) * nb / GW));
+        const b0 = Math.min(nb - 1, Math.floor(x * nb / GW)), b1 = Math.max(b0 + 1, Math.floor((x + 1) * nb / GW));
         let sum = 0, c = 0;
         for (let b = b0; b < b1 && b < nb; b++) { if (st.cnt[b]) { sum += st.vel[b]; c++; } }
         if (c) r.vbar(GX + x, 1, DH, sum / c / 127, '#', 0, '.:+*');
-        const bc = (b0 + b1) / 2;
-        const my = Math.round((DH - 1) * (1 - (M.masterAtBar(bc) + 12) / 16));
-        const dy = Math.round((DH - 1) * (1 - (M.secDynAtBar(bc) - 0.3) / 1.1));
-        if (my >= 0 && my < DH) r.put(GX + x, 1 + my, 'm');
+        const dy = Math.round((DH - 1) * (1 - (M.dynAtBar((b0 + b1 - 1) / 2) - 0.3) / 0.9));
         if (dy >= 0 && dy < DH) r.put(GX + x, 1 + dy, 'd');
       }
       r.vline(GX - 1, 1, DH, '|', 2);
@@ -36,9 +35,8 @@
         r.put(x, DH + 1, '+');
         if (x + 1 + lab.length <= 105) r.text(x + 1, DH + 2, lab, 2);
       }
-      r.text(2, DH + 3, 'master gain range -12..+4 dB (m); section dynamics 0.3..1.4 (d); bars on the x axis; ' + nb + ' bars total', 2);
-      const ph = GX + Math.min(GW - 1, Math.floor(S.at.beat / T.bpb / nb * GW));
-      playhead(r, ph, 1, DH + 1);
+      r.text(2, DH + 3, 'loudness curve d is relative (0.3 quiet .. 1.2 loud); bars on the x axis; ' + nb + ' bars total', 2);
+      playhead(r, GX + Math.min(GW - 1, Math.floor(barPos(S.at) / nb * GW)), 1, DH + 1);
     }
   });
 
@@ -89,8 +87,8 @@
       r.textr(1, 1, 5, mx.toFixed(1), 2); r.textr(1, H, 5, mn.toFixed(1), 2);
       r.hline(X, H + 1, WW, '-', 2);
       r.text(X, H + 2, 'bar 1', 2); r.textr(X, H + 2, WW, 'bar ' + nb, 2);
-      playhead(r, X + Math.min(WW - 1, Math.floor(S.at.beat / M.bpb / nb * WW)), 1, H + 1);
-      r.text(2, 12, 'swing ' + M.trk.swing + '; per-beat tempo map is in the .mid', 2, 48);
+      playhead(r, X + Math.min(WW - 1, Math.floor(barPos(S.at) / nb * WW)), 1, H + 1);
+      r.text(2, 12, 'now ' + S.at.bpm.toFixed(1) + ' bpm   swing ' + M.info.swing.toFixed(2) + ' (0.50 = straight)', 2, 48);
     }
   });
 
@@ -101,6 +99,7 @@
       const M = S.M, st = M.stats, pl = M.layers.filter(function (L) { return !L.drums && L.n; });
       const H = pl.length + 5, X = 22, WW = 80;
       r.box(0, 0, 106, H, 'REGISTER PER LAYER  (. min-max   = 5-95%   # 25-75%   | median)');
+      if (!pl.length) { r.text(2, 1, 'no pitched notes in this file', 2); return; }
       let lo = 127, hi = 0;
       pl.forEach(function (L) { if (L.lo < lo) lo = L.lo; if (L.hi > hi) hi = L.hi; });
       lo = Math.max(0, lo - 1); hi = Math.min(127, hi + 1);
@@ -144,20 +143,20 @@
   panels.push({
     id: 'pch', cols: 52, rows: 15, fps: 4,
     draw: function (r, S) {
-      const M = S.M, T = M.trk, pc = M.stats.pc, H = 9;
+      const M = S.M, K = M.key, pc = M.stats.pc, H = 9;
       r.box(0, 0, 52, 15, 'PITCH CLASSES  (note counts, pitched layers)');
       let mx = 1;
       for (let i = 0; i < 12; i++) if (pc[i] > mx) mx = pc[i];
       const scale = {};
-      T.scale.forEach(function (p) { scale[p] = 1; });
+      K.scale.forEach(function (p) { scale[p] = 1; });
       for (let i = 0; i < 12; i++) {
-        const p = (T.tonic + i) % 12, x = 3 + i * 4;
+        const p = (K.tonic + i) % 12, x = 3 + i * 4;
         r.vbar(x, 1, H, pc[p] / mx, '#', 0, '.:+*');
         r.vbar(x + 1, 1, H, pc[p] / mx, '#', 0, '.:+*');
         r.text(x, H + 1, U.pad(M.pcName(p), 2), scale[p] ? 0 : 2);
         r.text(x, H + 2, i === 0 ? 'T' : (scale[p] ? '^' : ' '), 0);
       }
-      r.text(2, 13, 'T tonic   ^ scale tone   (' + T.key + ')', 2);
+      r.text(2, 13, 'T tonic   ^ scale tone   (' + K.name + ')', 2);
     }
   });
 
@@ -216,17 +215,18 @@
     draw: function (r, S) {
       const M = S.M, nsec = M.sections.length, a = S.at, H = nsec + 8;
       r.box(0, 0, 106, H, 'SECTIONS AND CHORDS  (click a section to seek)');
-      r.text(2, 1, '  #  label' + ' '.repeat(34) + 'bars       time        key        dyn          prog  layers', 2);
+      r.text(2, 1, '  #  name' + ' '.repeat(31) + 'bars       time        loudness     prog  layers', 2);
       M.sections.forEach(function (s, i) {
-        const y = 2 + i, lab = s.label.length > 37 ? s.label.slice(0, 36) + '~' : s.label;
+        const y = 2 + i, lab = s.name.length > 37 ? s.name.slice(0, 36) + '~' : s.name;
+        const glyphs = s.layers.map(function (id) { const L = M.layers.filter(function (q) { return q.id === id; })[0]; return L ? L.glyph : '?'; }).join('');
         const line = U.lpad(i + 1, 3) + '  ' + U.pad(lab, 38) + U.pad((s.b0 + 1) + '-' + (s.b0 + s.bars), 11) + U.pad(U.fmtT(s.t0, 0) + '-' + U.fmtT(s.t1, 0), 12) +
-          U.pad(s.key || '(track)', 11) + U.pad(s.dyn[0].toFixed(2) + '>' + s.dyn[1].toFixed(2), 13) + U.lpad(s.prog, 2) + '    ' +
-          s.layers.map(function (id) { const L = M.layers.filter(function (q) { return q.id === id; })[0]; return L ? L.glyph : '?'; }).join('');
+          U.pad(s.dyn[0].toFixed(2) + '>' + s.dyn[1].toFixed(2), 13) + U.lpad(s.prog + 1, 2) + '    ' + glyphs;
         r.text(2, y, line, i === a.si ? 1 : 0, 102);
       });
       const sec = M.sections[a.si], y0 = nsec + 3;
       r.hline(1, y0 - 1, 104, '-', 2);
-      r.text(2, y0, 'CHORDS OF SECTION ' + (a.si + 1) + '  (' + (M.trk.progs[sec.prog] ? M.trk.progs[sec.prog].text : '') + ')', 2, 102);
+      const pr = M.info.progs[sec.prog];
+      r.text(2, y0, 'CHORDS OF SECTION ' + (a.si + 1) + '  (' + (pr ? pr.text : '') + ')', 2, 102);
       let x = 2, y = y0 + 1;
       for (let ci = 0; ci < M.chords.length; ci++) {
         const c = M.chords[ci];

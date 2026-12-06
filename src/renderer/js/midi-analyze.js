@@ -6,7 +6,8 @@
      info.chords      [t0, t1, name, root, pcs, bass, token] (root -1 = no chord)
      info.sections    [{i, label, short, b0, bars, dyn, prog, layers}] from markers or novelty segmentation
      info.ev          flattened channel events for playback (typed arrays, sorted)
-   Instruments come from program changes; channels without any are guessed from names and register (layer.guess). */
+   Instruments come from program changes; channels without any are guessed from names and register (layer.guess).
+   opts.minEnd (ticks) makes the timeline at least that long, so an empty new project still has bars to draw. */
 (function (W) {
   'use strict';
   const midi = W.midi = W.midi || {};
@@ -77,6 +78,43 @@
     const out = [];
     for (let i = 0; i < bytes.length && i < max; i++) out.push((bytes[i] < 16 ? '0' : '') + bytes[i].toString(16).toUpperCase());
     return out.join(' ') + (bytes.length > max ? ' ..' : '');
+  }
+
+  // The lead is the layer that most often holds the highest sounding note, keeps doing so across the whole piece
+  // (a sparkle that appears twice does not count) and is not a bass line. Fallback: the busiest pitched layer.
+  function pickLead(layers, nbars, bAct) {
+    const nl = layers.length, ord = [];
+    layers.forEach(function (L, li) { if (!L.drum) for (let k = 0; k < L.n; k++) ord.push([L.t[k], li, k]); });
+    if (!ord.length) return 0;
+    ord.sort(function (a, b) { return a[0] - b[0]; });
+    const top = new Float64Array(nl);
+    let act = [];
+    for (let q = 0; q < ord.length;) {
+      const t = ord[q][0];
+      let r = q;
+      while (r < ord.length && ord[r][0] - t < 0.025) r++;
+      act = act.filter(function (a) { return a[0] > t; });
+      let hi = -1;
+      act.forEach(function (a) { if (a[1] > hi) hi = a[1]; });
+      for (let i = q; i < r; i++) { const L = layers[ord[i][1]], p = L.p[ord[i][2]]; if (p > hi) hi = p; }
+      for (let i = q; i < r; i++) {
+        const L = layers[ord[i][1]], k = ord[i][2];
+        if (L.p[k] === hi) top[ord[i][1]]++;
+        act.push([L.t[k] + L.du[k], L.p[k]]);
+      }
+      q = r;
+    }
+    let best = -1, bestScore = -1;
+    layers.forEach(function (L, li) {
+      if (L.drum || L.n < 4) return;
+      let bars = 0;
+      for (let b = 0; b < nbars; b++) if (bAct[b * nl + li]) bars++;
+      const reg = clamp((L.avgPitch - 42) / 14, 0, 1);
+      const s = (top[li] / L.n) * (0.35 + 0.65 * bars / Math.max(1, nbars)) * Math.sqrt(L.n) * (0.05 + 0.95 * reg);
+      if (s > bestScore) { bestScore = s; best = li; }
+    });
+    if (best < 0) layers.forEach(function (L, li) { if (!L.drum && L.n && (best < 0 || L.n > layers[best].n)) best = li; });
+    return best < 0 ? 0 : best;
   }
 
   const META_NAME = { 0x01: 'text', 0x02: 'copyright', 0x03: 'track name', 0x04: 'instrument', 0x05: 'lyric', 0x06: 'marker', 0x07: 'cue point', 0x08: 'program name', 0x09: 'device name' };
@@ -193,7 +231,7 @@
       evs.forEach(function (r) { if (r.e.t > endTick) endTick = r.e.t; });
       list.push({ ti: 0, ch: 0, on: [], off: [], p: [], v: [], pg: [], dr: 0, cc7: 100, cc10: 64, empty: true });
     }
-    endTick = Math.max(endTick, ppq * 2);
+    endTick = Math.max(endTick, ppq * 2, opts.minEnd || 0); // minEnd (ticks) gives a new project room on the timeline
 
     list.forEach(function (L) {
       const n = L.on.length;
@@ -478,14 +516,7 @@
     const tempo = { min: bmin, max: bmax, avg: wt > 0 ? wsum / wt : bmin, first: 60e6 / tm.seg[0].us, changes: tm.seg.length - 1 };
 
     // ---- 11. lead layer, channels, drum map ----
-    let lead = -1, leadScore = -1;
-    const maxN = Math.max.apply(null, layers.map(function (L) { return L.n; }).concat([1]));
-    layers.forEach(function (L, i) {
-      if (L.drum || !L.n) return;
-      const s = 1.2 * L.mono + L.avgPitch / 127 + 0.5 * L.n / maxN;
-      if (s > leadScore) { leadScore = s; lead = i; }
-    });
-    if (lead < 0) lead = 0;
+    let lead = pickLead(layers, nbars, bAct);
     const channels = [];
     for (let c = 0; c < 16; c++) {
       const ls = layers.filter(function (L) { return L.ch === c && L.n; });

@@ -1,9 +1,10 @@
 /* Character-cell raster. Every panel draws into one of these and the result becomes the innerHTML of a <pre>.
-   Styles: 0 normal, 1 inverse (white on black), 2 dim (grey text), 3 grey block (white on grey). */
+   Styles: 0 normal, 1 inverse (background colour on text colour), 2 dim text, 3 dim block (background colour on dim),
+   4 accent colour. The colours come from the active theme (css variables), never from this file. */
 (function (W) {
   'use strict';
   const ESC = { 38: '&amp;', 60: '&lt;', 62: '&gt;' };
-  const TAG = ['', 'i', 'u', 'b'];
+  const TAG = ['', 'i', 'u', 'b', 'em'];
   const DENS = ' .:-=+*#%@';
 
   function Raster(cols, rows) {
@@ -63,6 +64,25 @@
   P.hline = function (x, y, w, c, s) { for (let i = 0; i < w; i++) this.put(x + i, y, c, s); };
   P.vline = function (x, y, h, c, s) { for (let j = 0; j < h; j++) this.put(x, y + j, c, s); };
 
+  // copies another raster (or a part of it) onto this one; style-0 spaces are copied too, so it overwrites what is underneath
+  P.blit = function (src, x, y) {
+    for (let j = 0; j < src.rows; j++) {
+      for (let i = 0; i < src.cols; i++) this.put(x + i, y + j, src.ch[j * src.cols + i], src.st[j * src.cols + i]);
+    }
+  };
+
+  // the text of one row, for tests and screen readers
+  P.rowText = function (y) {
+    let s = '';
+    for (let x = 0; x < this.cols; x++) s += String.fromCharCode(this.ch[y * this.cols + x]);
+    return s;
+  };
+  P.plain = function () {
+    const out = [];
+    for (let y = 0; y < this.rows; y++) out.push(this.rowText(y).replace(/ +$/, ''));
+    return out.join('\n');
+  };
+
   P.box = function (x, y, w, h, title) {
     this.hline(x + 1, y, w - 2, '-');
     this.hline(x + 1, y + h - 1, w - 2, '-');
@@ -89,7 +109,8 @@
     for (let i = 0; i < w; i++) this.put(x + i, y, i < f ? c : empty, s);
   };
 
-  P.html = function () {
+  // full: keep the trailing spaces of each row (a dialog needs the exact width)
+  P.html = function (full) {
     const out = [];
     const cols = this.cols, ch = this.ch, st = this.st;
     for (let y = 0; y < this.rows; y++) {
@@ -102,7 +123,7 @@
         while (e < cols && st[base + e] === s) e++;
         let seg = '';
         for (let k = x; k < e; k++) { const c = ch[base + k]; seg += ESC[c] || String.fromCharCode(c); }
-        if (s === 0 && e === cols) seg = seg.replace(/ +$/, '');
+        if (!full && s === 0 && e === cols) seg = seg.replace(/ +$/, '');
         line += s ? '<' + TAG[s] + '>' + seg + '</' + TAG[s] + '>' : seg;
         x = e;
       }

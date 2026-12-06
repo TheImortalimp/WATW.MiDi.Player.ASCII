@@ -155,6 +155,20 @@ test('SMPTE files analyse with a duration measured in seconds', function () {
   assert.ok(info.dur >= 1 && info.dur < 3, 'duration ' + info.dur);
 });
 
+test('the lead layer is the melody on top, never the bass line or the drums', function () {
+  infos.forEach(function (info, i) {
+    const L = info.layers[info.lead];
+    assert.ok(!L.drum && L.avgPitch >= 54, 'file ' + (i + 1) + ' lead ' + L.id + ' avg pitch ' + L.avgPitch);
+  });
+  // a busy bass under a sparse tune in the register above: the tune is the lead
+  const bass = [], tune = [];
+  for (let b = 0; b < 16; b++) for (let s = 0; s < 8; s++) note(bass, b * bar(1) + s * PPQ / 2, PPQ / 2, 1, 36 + (s % 3) * 2, 90);
+  for (let b = 0; b < 16; b++) { note(tune, b * bar(1), PPQ, 0, 72 + (b % 5), 90); note(tune, b * bar(1) + 2 * PPQ, PPQ, 0, 74, 90); }
+  const info = analyze([[tempo(0, 120), tsig(0, 4, 4)].concat(bass, tune)]);
+  assert.equal(info.layers[info.lead].ch, 0);
+  assert.equal(analyze([[tempo(0, 100)]]).lead, 0);
+});
+
 // ---- instruments --------------------------------------------------------------------------------------------------
 test('instrument detection: program changes, names, bass register, defaults and drums', function () {
   const line = function (c, pitches, extra) {

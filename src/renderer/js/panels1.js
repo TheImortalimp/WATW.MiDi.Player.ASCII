@@ -4,13 +4,30 @@
   const U = W.u;
   const panels = W.panels = W.panels || [];
 
-  const DR = W.DR = {
-    ch: { kick: 'K', frame: 'F', taiko: 'T', drop: 'D', snare: 'S', clap: 'C', shaker: 's', hat: 'h', ohat: 'o', rim: 'r', brush: 'b', tamb: 't', wood: 'w', triangle: '^', ping: 'p' },
-    low: { kick: 1, frame: 1, taiko: 1, drop: 1, snare: 1, clap: 1 },
-    ab: { kick: 'kic', frame: 'frm', taiko: 'tai', drop: 'drp', snare: 'snr', clap: 'clp', shaker: 'shk', hat: 'hat', ohat: 'ohh', rim: 'rim', brush: 'brs', tamb: 'tmb', wood: 'wod', triangle: 'tri', ping: 'png' }
+  // Drum voices come from the file as short labels (W.gm.drumLabel: kick, snare, hat, tomLF, ...). Each label gets a glyph, a lane
+  // (low = under the melodic lane in the piano roll) and a 3-letter column name.
+  const DR_RULES = [
+    [/^kick/, 'K', 1], [/^sn/, 'S', 1], [/^clap/, 'C', 1], [/^tom/, 'T', 1], [/^(surd|bong|cng|timb)/, 'D', 1],
+    [/^(rim|stick)/, 'r', 0], [/^ohat/, 'o', 0], [/^hat/, 'h', 0], [/^(crash|crsh|splsh|china)/, 'X', 0], [/^(ride|rbell)/, 'R', 0],
+    [/^(tamb|jingl)/, 't', 0], [/^(shake|marac|cabas)/, 's', 0], [/^(cow|clave|wood|ago)/, 'w', 0], [/^tri/, '^', 0]
+  ];
+  const DR_AB = { kick: 'kic', kick2: 'kc2', snare: 'snr', snar2: 'sn2', clap: 'clp', rim: 'rim', hat: 'hat', hatP: 'hap', ohat: 'ohh', crash: 'crs',
+    crsh2: 'cr2', ride: 'rid', ride2: 'ri2', china: 'chn', splsh: 'spl', rbell: 'rbl', tamb: 'tmb', cowbl: 'cow', shake: 'shk', marac: 'mar', clave: 'clv' };
+  const drRule = function (nm) {
+    nm = String(nm);
+    for (let i = 0; i < DR_RULES.length; i++) if (DR_RULES[i][0].test(nm)) return DR_RULES[i];
+    return null;
   };
-  const AMB_CH = { wind: 'w', breath: 'b', rain: 'r', thunder: 't', fire: 'f', ocean: 'o', bubbles: 'u', birds: 'i', chimes: 'c', cicada: 'z', cosmic: 'x', dust: 'd' };
-  W.AMB_CH = AMB_CH;
+  const DR = W.DR = {
+    ch: function (nm) { const q = drRule(nm); return q ? q[1] : '*'; },
+    low: function (nm) { const q = drRule(nm); return !!(q && q[2]); },
+    ab: function (nm) {
+      nm = String(nm);
+      if (DR_AB[nm]) return DR_AB[nm];
+      const m = /^([a-z]{2})[a-z]*([A-Z0-9])$/.exec(nm); // tomLF -> toF, woodH -> woH, cngM -> cnM
+      return m ? m[1] + m[2] : nm.slice(0, 3);
+    }
+  };
   const pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
 
   // ---------------------------------------------------------------- per-frame preparation
@@ -47,67 +64,47 @@
     for (let i = 0; i < 12; i++) S.chr[i] = Math.max(Math.min(1, S.chrT[i] / 3), S.chr[i] * 0.92);
   };
 
-  // ---------------------------------------------------------------- banner
-  const FONT = {
-    W: ['101', '101', '101', '111', '101'], E: ['111', '100', '110', '100', '111'], A: ['010', '101', '111', '101', '101'],
-    T: ['111', '010', '010', '010', '010'], H: ['101', '101', '111', '101', '101'], R: ['110', '101', '110', '101', '101'],
-    I: ['111', '010', '010', '010', '111'], N: ['101', '111', '111', '101', '101'], D: ['110', '101', '101', '101', '110'],
-    O: ['111', '101', '101', '101', '111']
-  };
-  function bigWidth(s) {
-    let w = 0;
-    for (let i = 0; i < s.length; i++) w += (s.charAt(i) === ' ' ? 6 : 6) + 2;
-    return w - 2;
-  }
-  function bigText(r, y, s) {
-    let x = Math.floor((r.cols - bigWidth(s)) / 2);
-    for (let i = 0; i < s.length; i++) {
-      const g = FONT[s.charAt(i)];
-      if (g) {
-        for (let j = 0; j < 5; j++) for (let k = 0; k < 3; k++) if (g[j].charAt(k) === '1') { r.put(x + k * 2, y + j, '#'); r.put(x + k * 2 + 1, y + j, '#'); }
-      }
-      x += 8;
+  // ---------------------------------------------------------------- banner: the file name as big block letters
+  const fmtN = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+  panels.push({
+    id: 'banner', cols: 106, rows: 17, fps: 4,
+    draw: function (r, S) {
+      const M = S.M, I = M.info;
+      const sub = (S.kind === 'new' ? 'NEW PROJECT' : 'STANDARD MIDI FILE  FORMAT ' + I.format) + '   .   ' + M.layers.length + ' LAYER' + (M.layers.length === 1 ? '' : 'S') +
+        '   .   ' + I.ppq + ' PPQ   .   ' + fmtN(M.stats.totalNotes) + ' NOTES   .   ' + U.fmtT(M.dur, 0);
+      r.blit(W.banner.draw({ title: S.title, sub: sub, tag: 'piano roll . keyboard . tracker . monitor . spectrum . scope . goniometer . graphs' }, 106), 0, 0);
     }
-  }
-  W.bannerHtml = function () {
-    const r = new W.Raster(106, 17);
-    bigText(r, 1, 'WEATHER AT');
-    bigText(r, 7, 'THE WINDOW');
-    r.hline(0, 0, 106, '=');
-    r.textc(0, 13, 106, 'T W E L V E   E L E M E N T S     -     M I D I   P L A Y B A C K   S O U R C E');
-    r.textc(0, 14, 106, 'piano roll . keyboard . tracker . monitor . spectrum . scope . goniometer . graphs');
-    r.hline(0, 16, 106, '=');
-    const nav = ['now', 'tracks', 'map', 'roll', 'keys', 'meters', 'spectrum', 'scope', 'drums', 'tracker', 'monitor', 'graphs', 'sections', 'readme'];
-    let line = 'JUMP: ' + nav.map(function (n) { return '<a href="#p-' + n + '">' + n + '</a>'; }).join('  ');
-    return r.html() + '\n' + line;
-  };
+  });
 
   // ---------------------------------------------------------------- now playing
   panels.push({
     id: 'now', cols: 106, rows: 16, fps: 12,
     draw: function (r, S) {
-      const M = S.M, T = M.trk, a = S.at, pos = S.pos;
+      const M = S.M, I = M.info, a = S.at, pos = S.pos;
       r.box(0, 0, 106, 16, 'NOW PLAYING');
-      const ic = W.icons[T.n - 1];
+      const ic = M.cover;
       for (let j = 0; j < 11; j++) r.text(3, 2 + j, ic[j]);
       const x = 33, LW = 105 - x - 1;
       const tx = function (y, s, st) { r.text(x, y, s, st || 0, LW); };
-      tx(2, ' ' + pad2(T.n) + '  ' + T.name.toUpperCase() + ' ', 1);
-      r.text(x + 20, 2, T.stem + '  |  mp3 ' + U.fmtT(T.mp3, 1), 2, LW - 20);
-      tx(4, 'KEY ' + T.key + '  TEMPO ' + a.bpm.toFixed(1) + ' bpm (' + T.bpm_min.toFixed(1) + '-' + T.bpm_max.toFixed(1) + ')  METER ' + T.bpb + '/4  SUBDIV ' + T.subdiv + '  SWING ' + T.swing);
+      const ttl = ' ' + W.banner.titleOf(S.title || '').toUpperCase().slice(0, 38) + ' ';
+      tx(2, ttl, 1);
+      if (I.text.title && I.text.title !== S.title) r.text(x + ttl.length + 1, 2, I.text.title, 2, LW - ttl.length - 1);
+      tx(3, (S.kind === 'new' ? 'new project' : 'type ' + I.format + '  |  ' + I.ppq + ' ppq  |  ' + (I.bytes / 1024).toFixed(1) + ' KB') + '  |  subdiv ' + I.subdiv + '  |  swing ' + I.swing.toFixed(2), 2);
+      tx(4, 'KEY ' + M.key.name + '  TEMPO ' + a.bpm.toFixed(1) + ' bpm (' + I.bpm_min.toFixed(1) + '-' + I.bpm_max.toFixed(1) + ')  METER ' + a.num + '/' + a.den);
       const sec = M.sections[a.si];
-      tx(5, 'SECTION ' + pad2(a.si + 1) + '/' + pad2(M.sections.length) + '  ' + sec.label);
-      tx(6, '        bars ' + (sec.b0 + 1) + '-' + (sec.b0 + sec.bars) + '  dyn ' + sec.dyn[0].toFixed(2) + '>' + sec.dyn[1].toFixed(2) + (sec.key ? '  key ' + sec.key : '  key (track)'), 2);
-      tx(7, 'BAR ' + U.lpad(a.bar + 1, 3) + '/' + T.nbars + '  BEAT ' + (a.inBar + 1) + '.' + Math.floor(a.frac * T.subdiv + 1) + '    TIME ' + U.fmtT(pos, 1) + ' / ' + U.fmtT(M.dur, 1) + '  (+' + T.tail + ' s tail)');
+      tx(5, 'SECTION ' + pad2(a.si + 1) + '/' + pad2(M.sections.length) + '  ' + sec.name);
+      tx(6, '        bars ' + (sec.b0 + 1) + '-' + (sec.b0 + sec.bars) + '  dyn ' + sec.dyn[0].toFixed(2) + '>' + sec.dyn[1].toFixed(2), 2);
+      tx(7, 'BAR ' + U.lpad(a.bar + 1, 3) + '/' + I.nbars + '  BEAT ' + (a.inBar + 1) + '.' + Math.floor(a.frac * I.subdiv + 1) + '    TIME ' + U.fmtT(pos, 1) + ' / ' + U.fmtT(M.dur, 1) + '  (+' + I.tail + ' s tail)');
       const pf = Math.max(0, Math.min(1, pos / M.total));
       r.text(x, 8, '[', 0); r.hbar(x + 1, 8, 58, pf, '#', '.'); r.text(x + 59, 8, '] ' + U.lpad(Math.floor(pf * 100), 3) + '%');
-      const c = a.ci >= 0 ? M.chords[a.ci] : null, nx = a.ci >= 0 ? M.chords[a.ci + 1] : null;
+      const c = a.ci >= 0 && M.chords[a.ci].root >= 0 ? M.chords[a.ci] : null, nx = a.ci >= 0 ? M.chords[a.ci + 1] : M.chords[0];
       r.text(x, 9, 'CHORD', 0);
       r.text(x + 6, 9, ' ' + (c ? c.name : '-') + ' ', 1);
       r.text(x + 6 + (c ? c.name.length : 1) + 3, 9, c ? '(' + c.tok + ', bass ' + M.pcName(c.bass) + ')' : '', 0, 20);
-      r.text(x + 40, 9, nx ? 'NEXT ' + nx.name + ' in ' + Math.max(0, nx.t0 - pos).toFixed(1) + ' s' : 'NEXT -', 0, LW - 40);
-      tx(10, 'SCALE ' + T.scale.map(function (pc) { return M.pcName(pc); }).join(' '), 2);
-      tx(11, 'PROG  ' + (T.progs[sec.prog] ? T.progs[sec.prog].text : ''), 2);
+      r.text(x + 40, 9, nx && nx.root >= 0 ? 'NEXT ' + nx.name + ' in ' + Math.max(0, nx.t0 - pos).toFixed(1) + ' s' : 'NEXT -', 0, LW - 40);
+      const sc = M.key.scale.slice().sort(function (p, q) { return ((p - M.key.tonic + 12) % 12) - ((q - M.key.tonic + 12) % 12); });
+      tx(10, 'SCALE ' + sc.map(function (pc) { return M.pcName(pc); }).join(' '), 2);
+      tx(11, 'PROG  ' + (I.progs[sec.prog] ? I.progs[sec.prog].text : ''), 2);
       const names = [];
       for (let li = 0; li < M.layers.length; li++) {
         if (M.layers[li].drums || !S.aud[li]) continue;
@@ -121,11 +118,9 @@
       if (uniq.length > 14) ns += ' +' + (uniq.length - 14);
       tx(12, 'SOUNDING ' + U.lpad(S.nAct, 2) + ' notes / ' + S.nLayAct + ' layers   ' + ns);
       tx(13, 'DRUM HITS ' + (S.hits.length ? S.hits.join(' ') : '-'));
-      const cue = M.amb.filter(function (q) { return pos >= q.t0 && pos < q.t1; });
-      tx(14, 'AMBIENCE ' + (cue.length ? cue.map(function (q) { return q.kind + ' ' + q.level.toFixed(0) + ' dB'; }).join(', ') : 'none') + '   MASTER ' + sgn(S.masterDb(pos)) + ' dB');
+      tx(14, 'AUDIO ' + (S.audioInfo || 'silent (visual only)') + (S.liveInfo ? '   LIVE ' + S.liveInfo : ''), 0);
     }
   });
-  function sgn(x) { return (x >= 0 ? '+' : '') + x.toFixed(1); }
 
   // ---------------------------------------------------------------- arrangement map
   const MAP_X = 12, MAP_W = 92;
@@ -144,12 +139,15 @@
     return S._map;
   }
   panels.push({
-    id: 'map', cols: 106, rows: function (S) { return S.M.layers.length + 6; }, fps: 8,
+    id: 'map', cols: 106, rows: function (S) { return S.M.layers.length + 5; }, fps: 8,
     draw: function (r, S) {
-      const M = S.M, nl = M.layers.length, md = mapData(S), H = nl + 6;
-      r.box(0, 0, 106, H, 'ARRANGEMENT MAP  (note density per layer; click to seek; grey = still to come)');
-      for (let m = 0; m * 60 < M.total; m++) {
-        const c = MAP_X + Math.floor(m * 60 / M.total * MAP_W), lab = m + ':00';
+      const M = S.M, nl = M.layers.length, md = mapData(S), H = nl + 5;
+      r.box(0, 0, 106, H, 'ARRANGEMENT MAP  (note density per layer; click to seek; dim = still to come)');
+      const STEPS = [10, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200];
+      let step = STEPS[STEPS.length - 1];
+      for (let i = 0; i < STEPS.length; i++) if (STEPS[i] / M.total * MAP_W >= 7) { step = STEPS[i]; break; }
+      for (let m = 0; m * step < M.total; m++) {
+        const c = MAP_X + Math.floor(m * step / M.total * MAP_W), lab = U.fmtT(m * step, 0);
         if (c + lab.length <= 105) r.text(c, 1, lab, 2);
       }
       const ph = Math.min(MAP_W - 1, Math.floor(S.pos / M.total * MAP_W));
@@ -161,26 +159,17 @@
           if (ch !== ' ') r.put(MAP_X + c, y, ch, c > ph ? 2 : 0);
         }
       }
-      let y = 2 + nl;
-      r.text(1, y, '~ ambience', 0);
-      M.amb.forEach(function (a) {
-        const c0 = Math.floor(a.t0 / M.total * MAP_W), c1 = Math.max(c0, Math.min(MAP_W - 1, Math.floor(a.t1 / M.total * MAP_W)));
-        const k = AMB_CH[a.kind] || '?';
-        for (let c = c0; c <= c1; c++) r.put(MAP_X + c, y, c === c0 ? k.toUpperCase() : k, c > ph ? 2 : 0);
-      });
-      y++;
+      const y = 2 + nl;
       r.text(1, y, '# sections', 0);
       M.sections.forEach(function (s) {
-        const c = Math.floor(s.t0 / M.total * MAP_W);
+        const c = Math.min(MAP_W - 1, Math.floor(s.t0 / M.total * MAP_W));
         r.put(MAP_X + c, y, '|');
         const lab = String(s.i + 1);
         const nextC = Math.floor(s.t1 / M.total * MAP_W);
         if (nextC - c > lab.length + 1) r.text(MAP_X + c + 1, y, lab);
       });
-      const kinds = {};
-      M.amb.forEach(function (a) { kinds[a.kind] = 1; });
-      r.text(1, H - 2, 'ambience key: ' + Object.keys(kinds).map(function (k) { return (AMB_CH[k] || '?') + '=' + k; }).join('  '), 2);
-      r.restyle(MAP_X + ph, 1, 1, nl + 3, 1);
+      r.text(1, H - 2, '| section start, number = section (see SECTIONS)', 2);
+      r.restyle(MAP_X + ph, 1, 1, nl + 2, 1);
     },
     click: function (col, row, ev, S) {
       if (col >= MAP_X && col < MAP_X + MAP_W) S.seek((col - MAP_X + 0.5) / MAP_W * S.M.total);
@@ -189,38 +178,71 @@
 
   // ---------------------------------------------------------------- piano roll
   const RX = 7, RWID = 97, NR = 30, BEFORE = 3, SPAN = 16;
+  const SPANS = [2, 4, 8, 16, 32, 64];
+  // the window of the roll: span seconds wide, the playhead a fixed share of the way in. The pencil likes it narrower.
+  const geom = function (S) {
+    const span = S.roll.span || SPAN;
+    return { span: span, before: span * BEFORE / SPAN, cps: RWID / span };
+  };
+  // the lowest pitch of the pencil's 30-row window: centred on the music, or around middle C in an empty project
+  const penStart = function (M) {
+    let lo = 127, hi = 0;
+    M.layers.forEach(function (L) { if (!L.drums && L.n) { lo = Math.min(lo, L.lo); hi = Math.max(hi, L.hi); } });
+    return U.clamp((hi >= lo ? Math.round((lo + hi) / 2) : 62) - (NR >> 1), 0, 128 - NR);
+  };
+  // header buttons of the roll in pencil mode: [ - ] [ + ] zoom in time, [ ^ ] [ v ] move the pitch window by an octave
+  const HEAD = [[82, 'z-', '[-]'], [86, 'z+', '[+]'], [97, 'up', '[^]'], [101, 'dn', '[v]']];
   panels.push({
     id: 'roll', cols: 106, rows: 42, fps: 30,
     draw: function (r, S) {
-      const M = S.M, pos = S.pos, nl = M.layers.length, t0 = pos - BEFORE, t1 = t0 + SPAN, cps = RWID / SPAN;
-      let mn = 127, mx = 0;
-      for (let li = 0; li < nl; li++) {
-        const L = M.layers[li];
-        if (L.drums || !S.aud[li]) continue;
-        const i1 = U.lb(L.t, t1);
-        for (let k = U.lb(L.t, t0 - L.maxdur); k < i1; k++) {
-          if (L.t[k] + L.du[k] < t0) continue;
-          if (L.p[k] < mn) mn = L.p[k];
-          if (L.p[k] > mx) mx = L.p[k];
+      const M = S.M, pos = S.pos, nl = M.layers.length, G = geom(S), SPAN = G.span, BEFORE = G.before, cps = G.cps, t0 = pos - BEFORE, t1 = t0 + SPAN;
+      const pen = !!(S.pencil && S.kind === 'new'), R = S.roll;
+      let lo, hi, spr, base;
+      if (pen) {
+        if (R.pen === undefined || R.pen === null) R.pen = penStart(M);
+        R.pen = U.clamp(Math.round(R.pen), 0, 128 - NR);
+        lo = base = R.pen; hi = lo + NR - 1; spr = 1;
+      } else {
+        let mn = 127, mx = 0;
+        for (let li = 0; li < nl; li++) {
+          const L = M.layers[li];
+          if (L.drums || !S.aud[li]) continue;
+          M.each(L, t0, t1, function (k) {
+            if (L.p[k] < mn) mn = L.p[k];
+            if (L.p[k] > mx) mx = L.p[k];
+          });
         }
+        if (mx >= mn) {
+          const tlo = mn - 2, thi = mx + 2;
+          if (R.lo === null) { R.lo = tlo; R.hi = thi; }
+          else { R.lo += (tlo - R.lo) * 0.1; R.hi += (thi - R.hi) * 0.1; }
+        } else if (R.lo === null) {
+          const pl = M.layers.filter(function (L) { return !L.drums && L.n; })[0];
+          R.lo = pl ? pl.lo - 2 : 48; R.hi = pl ? pl.hi + 2 : 84;
+        }
+        lo = Math.round(R.lo); hi = Math.round(R.hi);
+        while (hi - lo + 1 < NR) { if (lo > 21) lo--; if (hi - lo + 1 < NR && hi < 108) hi++; if (lo <= 21 && hi >= 108) break; }
+        spr = Math.max(1, Math.ceil((hi - lo + 1) / NR));
+        base = lo - Math.floor((NR * spr - (hi - lo + 1)) / 2);
       }
-      const R = S.roll;
-      if (mx >= mn) {
-        const tlo = mn - 2, thi = mx + 2;
-        if (R.lo === null) { R.lo = tlo; R.hi = thi; }
-        else { R.lo += (tlo - R.lo) * 0.1; R.hi += (thi - R.hi) * 0.1; }
-      } else if (R.lo === null) { R.lo = M.layers[0].lo - 2; R.hi = M.layers[0].hi + 2; }
-      let lo = Math.round(R.lo), hi = Math.round(R.hi);
-      while (hi - lo + 1 < NR) { if (lo > 21) lo--; if (hi - lo + 1 < NR && hi < 108) hi++; if (lo <= 21 && hi >= 108) break; }
-      const spr = Math.max(1, Math.ceil((hi - lo + 1) / NR));
-      const base = lo - Math.floor((NR * spr - (hi - lo + 1)) / 2);
       const Y0 = 2;
       const rowOf = function (p) { return NR - 1 - Math.floor((p - base) / spr); };
+      S.rmap = { t0: t0, cps: cps, base: base, spr: spr, Y0: Y0, before: BEFORE };
 
-      r.box(0, 0, 106, 42, 'PIANO ROLL  (' + SPAN + ' s window; playhead at ' + BEFORE + ' s; ' + spr + ' semitone' + (spr > 1 ? 's' : '') + ' per row; click to seek)');
-      let leg = '';
-      for (let li = 0; li < nl; li++) { const L = M.layers[li]; leg += L.glyph + L.id.slice(0, 5) + ' '; }
-      r.text(2, 1, leg.slice(0, 102), 0);
+      r.box(0, 0, 106, 42, pen
+        ? 'PIANO ROLL  (pencil is on: click an empty cell to add a note, click a note to delete it; ' + SPAN + ' s window)'
+        : 'PIANO ROLL  (' + SPAN + ' s window; playhead at ' + (Math.round(BEFORE * 10) / 10) + ' s; ' + spr + ' semitone' + (spr > 1 ? 's' : '') + ' per row; click to seek)');
+      if (pen) {
+        const g = S.ghost, GR = S.edit ? W.compose.GRIDS[S.edit.grid].name : '';
+        r.text(2, 1, g ? 'pencil: ' + M.nn(g.pitch) + ' at ' + U.fmtT(g.sec, 2) + '  grid ' + GR : 'pencil  grid ' + GR + '  move over the roll', 0, 74);
+        r.text(77, 1, 'zoom', 2);
+        r.text(91, 1, 'pitch', 2);
+        HEAD.forEach(function (h) { r.text(h[0], 1, h[2], 0); });
+      } else {
+        let leg = '';
+        for (let li = 0; li < nl; li++) { const L = M.layers[li]; leg += L.glyph + L.id.slice(0, 5) + ' '; }
+        r.text(2, 1, leg.slice(0, 102), 0);
+      }
 
       for (let j = 0; j < NR; j++) {
         const pl = base + (NR - 1 - j) * spr;
@@ -228,13 +250,20 @@
       }
       r.vline(5, Y0, NR, '|', 2);
 
-      // bar lines
-      const b0 = Math.max(0, Math.floor(M.beatAt(t0) / M.bpb)), b1 = Math.min(M.trk.nbars, Math.ceil(M.beatAt(t1) / M.bpb));
+      // bar lines (and, with the pencil, beat lines)
+      const b0 = M.barAt(t0), b1 = Math.min(M.nbars, M.barAt(t1) + 1);
       const vlo = Y0, vhi = 2 + NR + 5;
+      if (pen) {
+        for (let b = Math.max(0, Math.ceil(M.beatAt(t0))); b <= M.beatAt(t1); b++) {
+          const x = RX + Math.round((M.timeAtBeat(b) - t0) * cps);
+          if (x < RX || x >= RX + RWID) continue;
+          for (let y = vlo; y < Y0 + NR; y++) if (r.get(x, y) === 32) r.put(x, y, '.', 2);
+        }
+      }
       for (let b = b0; b <= b1; b++) {
         const x = RX + Math.round((M.barTime(b) - t0) * cps);
         if (x < RX || x >= RX + RWID) continue;
-        for (let y = vlo; y <= vhi; y++) if (r.get(x, y) === 32) r.put(x, y, ':', 2);
+        for (let y = vlo; y <= vhi; y++) if (r.get(x, y) === 32 || r.get(x, y) === 46) r.put(x, y, ':', 2);
       }
 
       // notes: last layer first so the lead sits on top
@@ -243,21 +272,19 @@
       for (let li = nl - 1; li >= 0; li--) {
         if (!S.aud[li]) continue;
         const L = M.layers[li];
-        const i1 = U.lb(L.t, t1);
-        for (let k = U.lb(L.t, t0 - L.maxdur); k < i1; k++) {
+        M.each(L, t0, t1, function (k) {
           const tn = L.t[k], te = tn + L.du[k];
-          if (te < t0) continue;
           const xa = RX + Math.round((tn - t0) * cps);
           if (tn >= t0 && xa >= RX && xa < RX + RWID && L.v[k] > vcol[xa - RX]) vcol[xa - RX] = L.v[k];
-          if (L.drums) { if (tn >= t0) perc.push(xa, M.drumMap[L.p[k]] || '?'); continue; }
+          if (L.drums) { if (tn >= t0) perc.push(xa, M.drumMap[L.p[k]] || '?'); return; }
           const y = Y0 + rowOf(L.p[k]);
-          if (y < Y0 || y >= Y0 + NR) continue;
+          if (y < Y0 || y >= Y0 + NR) return;
           const xb = Math.max(xa, RX + Math.round((te - t0) * cps) - 1);
           const live = tn <= pos && te > pos;
           for (let x = Math.max(RX, xa); x <= Math.min(RX + RWID - 1, xb); x++) {
             r.put(x, y, x === xa ? L.glyph : '-', live ? 1 : 0);
           }
-        }
+        });
       }
       // velocity lane
       const VY = Y0 + NR;
@@ -269,7 +296,7 @@
       r.text(1, PY, 'perc', 0);
       for (let q = 0; q < perc.length; q += 2) {
         const nm = perc[q + 1];
-        if (nm !== '?' && perc[q] >= RX && perc[q] < RX + RWID) r.put(perc[q], DR.low[nm] ? PY : PY + 1, DR.ch[nm] || '*', 0);
+        if (nm !== '?' && perc[q] >= RX && perc[q] < RX + RWID) r.put(perc[q], DR.low(nm) ? PY : PY + 1, DR.ch(nm), 0);
       }
       // chord ribbon
       const CY = PY + 2;
@@ -295,14 +322,55 @@
         if (s % 4 === 0) { r.put(x, RY, '+'); r.text(x + 1, RY, U.fmtT(s, 0), 2, RX + RWID - x - 1); }
         else r.put(x, RY, '.', 2);
       }
+      // the cell under the mouse in pencil mode
+      if (pen && S.ghost) r.put(S.ghost.col, S.ghost.row, '+', 1);
       // playhead
       const px = RX + Math.round(BEFORE * cps);
-      for (let y = Y0; y <= RY; y++) if (r.get(px, y) === 32 || r.get(px, y) === 58) r.put(px, y, '|', 0);
+      for (let y = Y0; y <= RY; y++) if (r.get(px, y) === 32 || r.get(px, y) === 58 || r.get(px, y) === 46) r.put(px, y, '|', 0);
     },
     click: function (col, row, ev, S) {
-      if (col >= RX && col < RX + RWID) S.seek(S.pos - BEFORE + (col - RX + 0.5) / (RWID / SPAN));
+      const G = geom(S), m = S.rmap;
+      if (S.pencil && S.kind === 'new' && m) {
+        if (row === 1) {
+          for (let i = 0; i < HEAD.length; i++) if (col >= HEAD[i][0] && col < HEAD[i][0] + 3) { rollTool(S, HEAD[i][1]); return; }
+        }
+        if (col >= RX && col < RX + RWID && row >= m.Y0 && row < m.Y0 + NR) {
+          if (S.edit) S.edit.pencil(m.t0 + (col - RX + 0.5) / m.cps, m.base + (NR - 1 - (row - m.Y0)) * m.spr);
+          return;
+        }
+      }
+      if (col >= RX && col < RX + RWID) S.seek(S.pos - G.before + (col - RX + 0.5) / G.cps);
+    },
+    move: function (col, row, ev, S) {
+      const m = S.rmap;
+      if (S.pencil && S.kind === 'new' && m && col >= RX && col < RX + RWID && row >= m.Y0 && row < m.Y0 + NR) {
+        if (S.ghost && S.ghost.col === col && S.ghost.row === row) return false;
+        S.ghost = { col: col, row: row, sec: m.t0 + (col - RX + 0.5) / m.cps, pitch: m.base + (NR - 1 - (row - m.Y0)) * m.spr };
+        return true;
+      }
+      if (S.ghost) { S.ghost = null; return true; }
+      return false;
+    },
+    leave: function (S) { S.ghost = null; },
+    // shift + wheel moves the pencil's pitch window, alt + wheel zooms in time
+    wheel: function (e, S) {
+      if (!(S.pencil && S.kind === 'new') || !(e.shiftKey || e.altKey)) return false;
+      const d = (e.deltaY || e.deltaX) > 0 ? 1 : -1;
+      rollTool(S, e.shiftKey ? (d > 0 ? 'dn3' : 'up3') : (d > 0 ? 'z-' : 'z+'));
+      return true;
     }
   });
+  const rollTool = function (S, name) {
+    const R = S.roll;
+    if (name === 'z-' || name === 'z+') {
+      let i = SPANS.indexOf(R.span || SPAN);
+      if (i < 0) i = SPANS.indexOf(SPAN);
+      R.span = SPANS[U.clamp(i + (name === 'z-' ? 1 : -1), 0, SPANS.length - 1)];
+    } else {
+      const step = name === 'up' ? 12 : name === 'dn' ? -12 : name === 'up3' ? 3 : -3;
+      R.pen = U.clamp((R.pen === undefined || R.pen === null ? penStart(S.M) : R.pen) + step, 0, 128 - NR);
+    }
+  };
 
   // ---------------------------------------------------------------- keyboard
   const WHITE = { 0: 1, 2: 1, 4: 1, 5: 1, 7: 1, 9: 1, 11: 1 };
@@ -316,7 +384,7 @@
     id: 'keys', cols: 106, rows: 9, fps: 30,
     draw: function (r, S) {
       const M = S.M;
-      r.box(0, 0, 106, 9, 'KEYBOARD  (A0-C8; pressed keys inverse; letter = layer glyph)');
+      r.box(0, 0, 106, 9, 'KEYBOARD  (A0-C8; pressed keys inverse; letter = layer glyph; * = a key you play)');
       // base white keys
       for (let p = 21; p <= 108; p++) {
         if (!WHITE[p % 12]) continue;
@@ -329,9 +397,9 @@
       }
       r.put(105, 0, '+');
       for (let p = 21; p <= 108; p++) {
-        const lv = S.pressed[p];
-        if (!lv) continue;
-        const g = M.layers[lv - 1].glyph;
+        const lv = S.pressed[p], lk = S.live[p];
+        if (!lv && !lk) continue;
+        const g = lv ? M.layers[lv - 1].glyph : '*';
         if (WHITE[p % 12]) {
           const a = 1 + 2 * KB[p];
           const blackLeft = p > 21 && !WHITE[(p - 1) % 12];
@@ -348,16 +416,18 @@
         const a = 1 + 2 * KB[p];
         r.text(a, 6, 'C' + (p / 12 - 1), 2);
       }
-      r.text(1, 7, 'range of the music: ' + M.nn(Math.min.apply(null, M.layers.filter(function (L) { return !L.drums; }).map(function (L) { return L.lo; }))) + ' to ' +
-        M.nn(Math.max.apply(null, M.layers.filter(function (L) { return !L.drums; }).map(function (L) { return L.hi; }))) + '    middle C = C4 (MIDI 60)', 2);
+      const pitched = M.layers.filter(function (L) { return !L.drums && L.n; });
+      r.text(1, 7, pitched.length
+        ? 'range of the music: ' + M.nn(Math.min.apply(null, pitched.map(function (L) { return L.lo; }))) + ' to ' + M.nn(Math.max.apply(null, pitched.map(function (L) { return L.hi; }))) + '    middle C = C4 (MIDI 60)'
+        : 'no pitched notes in this file    middle C = C4 (MIDI 60)', 2);
     }
   });
 
   // ---------------------------------------------------------------- layer meters
   panels.push({
-    id: 'meters', cols: 106, rows: function (S) { return S.M.layers.length + 6; }, fps: 20,
+    id: 'meters', cols: 106, rows: function (S) { return S.M.layers.length + 5; }, fps: 20,
     draw: function (r, S) {
-      const M = S.M, nl = M.layers.length, H = nl + 6, T = M.trk;
+      const M = S.M, nl = M.layers.length, H = nl + 5;
       r.box(0, 0, 106, H, 'LAYERS  (MIDI-driven meters; [M] mute, [S] solo: click)');
       r.text(1, 1, ' M  S  g  id       voice      gain   pan   level' + ' '.repeat(26) + 'on/total  range', 2);
       for (let li = 0; li < nl; li++) {
@@ -371,11 +441,9 @@
         r.hbar(43, y, 40, lv, '#', '.', S.aud[li] ? 0 : 2);
         r.text(83, y, ']', 0);
         r.text(85, y, U.lpad(S.act[li].length, 2) + '/' + U.pad(L.n, 5));
-        r.text(95, y, L.drums ? 'perc' : M.nn(L.lo) + '-' + M.nn(L.hi), 2);
+        r.text(95, y, L.drums ? 'perc' : (L.n ? M.nn(L.lo) + '-' + M.nn(L.hi) : '-'), 2);
       }
-      const m = T.master;
-      r.text(1, H - 3, 'master: hp 28 Hz | eq ' + m.eq.map(function (e) { return e[0] + 'Hz ' + (e[1] > 0 ? '+' : '') + e[1] + 'dB'; }).join(', ') + ' | comp ' + m.comp[0] + ' dB ' + m.comp[1] + ':1 | hall ' + m.hall_rt + ' s room ' + m.room_rt + ' s' + (m.tape ? ' | tape' : ''), 2);
-      r.text(1, H - 2, 'gain automation now ' + sgn(S.masterDb(S.pos)) + ' dB | duck ' + m.duck + ' dB | target ' + m.lufs + ' LUFS, ceiling ' + m.ceiling + ' dBTP', 2);
+      r.text(1, H - 2, 'gain/pan = the file\'s CC 7 and CC 10 at its first note. The level bars follow the notes, not the audio.', 2, 103);
     },
     click: function (col, row, ev, S) {
       const li = row - 2;

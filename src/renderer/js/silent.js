@@ -2,13 +2,23 @@
 (function (W) {
   'use strict';
   const SR = 32000, NBIN = 2048, NW = 2048, TWO_PI = Math.PI * 2;
-  const SUSTAINED = { cello: 1, violin: 1, strings: 1, horn: 1, flute: 1, choir: 1, pad_warm: 1, pad_glass: 1, sub: 1 };
-  // drum name -> [low Hz, high Hz, strength]
-  const DRUM_BAND = {
-    kick: [35, 130, 1], frame: [40, 160, 0.8], taiko: [45, 180, 0.9], drop: [30, 90, 0.8], snare: [180, 7000, 0.5], clap: [800, 6500, 0.5],
-    shaker: [4000, 14000, 0.4], hat: [6000, 15000, 0.4], ohat: [5000, 15000, 0.4], rim: [900, 5000, 0.4], brush: [2000, 9000, 0.3],
-    tamb: [3000, 12000, 0.35], wood: [700, 3000, 0.4], triangle: [3500, 9000, 0.3], ping: [1500, 6000, 0.3]
-  };
+  // drum label (W.gm.drumLabel) -> [low Hz, high Hz, strength], by label family
+  const BANDS = [
+    [/^kick/, [35, 130, 1]], [/^tom/, [70, 500, 0.8]], [/^sn/, [180, 7000, 0.5]], [/^clap/, [800, 6500, 0.5]],
+    [/^(rim|stick|click|clave|wood|casta|metro|slap|vslap)/, [700, 5000, 0.4]], [/^(hat|ohat)/, [6000, 15000, 0.4]],
+    [/^(crash|crsh|ride|china|splsh|rbell|mbell)/, [3000, 15000, 0.45]], [/^(tamb|jingl|shake|marac|cabas|guir|whis|btree|tri)/, [3500, 14000, 0.35]],
+    [/^(bong|cng|timb|ago|cuic|surd|cowbl)/, [300, 3500, 0.45]]
+  ];
+  const bandCache = {};
+  function drumBand(name) {
+    let b = bandCache[name];
+    if (!b) {
+      b = [600, 6000, 0.3];
+      for (let i = 0; i < BANDS.length; i++) if (BANDS[i][0].test(name)) { b = BANDS[i][1]; break; }
+      bandCache[name] = b;
+    }
+    return b;
+  }
   const lin = new Float32Array(NBIN);
   const parts = [];
   let pool = [];
@@ -32,6 +42,7 @@
     name: 'silent', available: true, mode: 'silent', M: null, playing: false, pos0: 0, t0: 0, vol: 0.8,
     init: function () { return Promise.resolve(true); },
     load: function (M) { A.M = M; A.pos0 = 0; A.playing = false; },
+    reload: function (M) { A.M = M; },
     play: function (pos) { A.pos0 = pos; A.t0 = performance.now(); A.playing = true; },
     pause: function () { if (A.playing) { A.pos0 = A.now(); A.playing = false; } },
     stop: function () { A.pos0 = 0; A.playing = false; },
@@ -50,7 +61,7 @@
         for (let li = 0; li < nl; li++) {
           const L = M.layers[li];
           if (!S.aud[li] || L.drums) continue;
-          const sus = !!SUSTAINED[L.voice], g = Math.pow(10, L.gain / 20), th = (L.pan + 1) * Math.PI / 4, gl = Math.cos(th), gr = Math.sin(th);
+          const sus = !!W.gm.sustained[L.voice], g = Math.pow(10, L.gain / 20), th = (L.pan + 1) * Math.PI / 4, gl = Math.cos(th), gr = Math.sin(th);
           const ac = S.act[li];
           for (let q = 0; q < ac.length; q++) {
             const k = ac[q], p = L.p[k], age = pos - L.t[k];
@@ -66,8 +77,7 @@
           }
         }
         for (let q = 0; q < S.hits.length; q++) {
-          const bd = DRUM_BAND[S.hits[q]];
-          if (!bd) continue;
+          const bd = drumBand(S.hits[q]);
           const i0 = Math.max(1, Math.floor(bd[0] / (SR / 2 / NBIN))), i1 = Math.min(NBIN - 2, Math.floor(bd[1] / (SR / 2 / NBIN)));
           const e = 0.012 * bd[2] * bd[2] / Math.sqrt(Math.max(1, (i1 - i0) / 40));
           for (let i = i0; i <= i1; i++) lin[i] += e;
