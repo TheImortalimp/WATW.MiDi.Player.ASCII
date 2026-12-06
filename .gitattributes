@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.mid binary
+*.midi binary
+*.sf2 binary
+*.png binary
+*.ico binary

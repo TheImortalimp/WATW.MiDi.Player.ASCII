@@ -1,0 +1,111 @@
+{
+  "name": "watw-midi-player-ascii",
+  "productName": "WATW MiDi Player ASCII",
+  "version": "0.1.0",
+  "description": "An all-ASCII MIDI file player and live-input DAW: 22 visualizers, themed black/white/inverted/high-contrast, built-in synth plus SoundFont instruments.",
+  "author": {
+    "name": "River Lyle Reuveni",
+    "url": "https://www.imortalimp.nl"
+  },
+  "homepage": "https://www.imortalimp.nl",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheImortalimp/WATW.MiDi.Player.ASCII.git"
+  },
+  "license": "MIT",
+  "private": true,
+  "main": "src/main/main.cjs",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "web": "node scripts/serve.cjs",
+    "test": "node --test tests/",
+    "smoke": "electron . --smoke-test",
+    "fetch:soundfont": "node scripts/fetch-soundfont.cjs",
+    "build:worklets": "node scripts/build-worklets.cjs",
+    "icons": "node scripts/make-icons.cjs",
+    "prepackage": "node scripts/fetch-soundfont.cjs && node scripts/build-worklets.cjs",
+    "package:win": "electron-builder --win nsis zip --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "spessasynth_core": "^4.4.15"
+  },
+  "build": {
+    "appId": "nl.imortalimp.watwmidiplayerascii",
+    "productName": "WATW MiDi Player ASCII",
+    "copyright": "Copyright (c) 2026 River Lyle Reuveni",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "asar": true,
+    "files": [
+      "src/**/*",
+      "samples/**/*",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
+      "!**/*.map",
+      "!src/**/*.test.*"
+    ],
+    "extraResources": [
+      {
+        "from": "soundfonts",
+        "to": "soundfonts",
+        "filter": [
+          "*.sf2",
+          "*.txt"
+        ]
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "mid",
+          "midi",
+          "kar",
+          "rmi"
+        ],
+        "name": "MIDI sequence",
+        "description": "MIDI sequence",
+        "role": "Viewer"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "artifactName": "WATW-MiDi-Player-ASCII-${version}-${os}-${arch}-setup.${ext}",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "zip": {
+      "artifactName": "WATW-MiDi-Player-ASCII-${version}-${os}-${arch}-portable.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "WATW MiDi Player ASCII",
+      "artifactName": "WATW-MiDi-Player-ASCII-${version}-${os}-${arch}-setup.${ext}"
+    }
+  }
+}
