@@ -375,6 +375,11 @@
     }
     dlg.blank();
     dlg.row('  ', dim('a panel that is switched off is not drawn at all, which makes the page lighter'));
+    if (W.windowsDialog && W.popout && W.popout.ready && W.S && W.S.M) {
+      dlg.blank();
+      dlg.row('  ', fk(ui.button('PANELS IN WINDOWS...', function () { W.windowsDialog.open(); }, { title: 'Open panels in windows of their own (W)' }), 'win'),
+        '  ', dim('a panel can also go to a second screen'));
+    }
   }
 
   // ---------------------------------------------------------------- the KEYS page

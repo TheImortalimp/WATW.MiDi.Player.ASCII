@@ -140,7 +140,7 @@
     id: 'gonio', cols: 52, rows: 18, fps: 24,
     draw: function (r, S) {
       const sn = S.snap, cx = 16, cy = 7, gw = 15, gh = 7;
-      r.box(0, 0, 52, 18, 'GONIOMETER / CORRELATION / VU' + (sn.fake ? '  [MIDI-derived]' : ''));
+      r.box(0, 0, 52, 18, 'GONIOMETER / PHASE / VU' + (sn.fake ? '  [MIDI-derived]' : ''));
       const grid = new Uint8Array(33 * 15);
       let sl = 0, sr_ = 0, slr = 0, pl = 1e-6, pr = 1e-6, mm = 1e-9, ss = 1e-9;
       const n = Math.min(sn.wl.length, 1536);
@@ -290,14 +290,14 @@
 
   // ---------------------------------------------------------------- tracker
   const TROWS = 24, TBEFORE = 6, TCW = 11, TX = 11;
-  const TPG = 85;
+  const TPG = 77; // the page control ends at column 96, before the [W] button of the title border
   panels.push({
     id: 'tracker', cols: 106, rows: TROWS + 5, fps: 15,
     draw: function (r, S) {
       const M = S.M, a = S.at, sub = M.info.subdiv, nl = M.layers.length;
       const pages = Math.ceil(nl / 8);
       if (S.trkPage >= pages) S.trkPage = 0;
-      r.box(0, 0, 106, TROWS + 5, 'TRACKER  (rows = ' + sub + ' steps per beat; cells: lowest note, velocity, +n more notes)');
+      r.box(0, 0, 106, TROWS + 5, 'TRACKER  (rows = ' + sub + ' steps per beat; lowest note, velocity, +n more)');
       if (pages > 1) {
         r.text(TPG, 0, '[<] layers ' + (S.trkPage * 8 + 1) + '-' + Math.min(nl, S.trkPage * 8 + 8) + ' [>]');
       }

@@ -176,7 +176,7 @@
   // ---------------------------------------------------------------- help and about
   dialogs.help = function () {
     const dlg = ui.dialog({ title: 'Help', width: 90 });
-    const kr = function (k1, d1, k2, d2) { return '  ' + fix(k1, 14) + fix(d1, 27) + (k2 ? fix(k2, 15) + d2 : ''); };
+    const kr = function (k1, d1, k2, d2) { return '  ' + fix(k1, 14) + (k2 ? fix(d1, 27) + fix(k2, 15) + d2 : d1); };
     dlg.rule('playing');
     dlg.text(kr('SPACE', 'play / pause', 'HOME', 'back to the start'));
     dlg.text(kr('LEFT RIGHT', 'jump 5 seconds', 'SHIFT+arrows', 'jump 30 seconds'));
@@ -202,6 +202,10 @@
     dlg.rule('computer keyboard as a piano (the KEYS button, or SETTINGS)');
     dlg.text('  z s x d c v g b h n j m   one octave from the low C    [ and ]   octave down / up');
     dlg.text('  q 2 w 3 e r 5 t 6 y 7 u   the octave above it         letters stop being shortcuts');
+    dlg.rule('panels in windows of their own (the W key)');
+    dlg.text('  click [W] at the right end of a panel title, or press W and tick the panels:');
+    dlg.text('  they open in windows that you can move to a second screen. The sound, the editing');
+    dlg.text('  and the file stay here; play, pause, seek, mute and volume work in both');
     dlg.rule('about');
     dlg.text('  ' + APP.name + ' ' + APP.version + '  |  MIT licence');
     dlg.text('  ' + APP.repo);

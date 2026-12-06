@@ -37,7 +37,7 @@
   }
 
   panels.push({
-    id: 'inst', cols: 106, rows: function (S) { return 4 + Math.max(1, shown(S).length); }, fps: 10,
+    id: 'inst', cols: 106, rows: function (S) { return 4 + Math.max(1, shown(S).length); }, fps: 10, pop: false,
     draw: function (r, S) {
       const list = shown(S), H = 4 + Math.max(1, list.length), chans = W.inst.channels(S), target = S.edit && S.edit.can() ? S.edit.target : -1;
       r.box(0, 0, 106, H, 'INSTRUMENT RACK  (click a channel to choose its instrument and engine; or press I)');

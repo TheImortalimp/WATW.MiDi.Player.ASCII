@@ -85,6 +85,50 @@ test('every panel draws every document at several positions', function () {
   assert.ok(draws > 1000, 'drew ' + draws);
 });
 
+// three tracks of seven channels: more than two tracker pages
+function manyLayers() {
+  const tracks = [];
+  for (let t = 0; t < 3; t++) {
+    const ev = [];
+    for (let c = 0; c < 7; c++) { ev.push(PC(0, c, 10 * c)); ev.push(ON(t * 10, c, 50 + c, 80)); ev.push(OFF(t * 10 + 400, c, 50 + c)); }
+    tracks.push(ev);
+  }
+  return W.doc.fromBytes(bytesOf(tracks), 'wide.mid');
+}
+
+test('the title border leaves room for the [W] button of every panel that can leave the page', function () {
+  const S = W.makeState();
+  const rollStates = [];
+  [0, 2, 4, 8, 16, 32, 64].forEach(function (span) { rollStates.push({ span: span, pencil: false }); rollStates.push({ span: span, pencil: true }); });
+  let checked = 0, pencils = 0, pages = 0;
+  docs().concat([['21 layers', manyLayers()]]).forEach(function (d) {
+    S.setDoc(d[1]);
+    [0, S.M.total * 0.4].forEach(function (pos) {
+      S.pos = pos; S.playing = true;
+      W.prep(S);
+      W.silent.snapshot(S, S.snap);
+      W.panels.forEach(function (p) {
+        if (p.pop === false) return;
+        const variants = p.id === 'roll' ? rollStates : (p.id === 'tracker' ? [0, 1, 2] : [null]);
+        variants.forEach(function (v) {
+          if (p.id === 'roll') { S.roll.span = v.span; S.pencil = v.pencil && S.kind === 'new'; if (S.pencil) pencils++; }
+          if (p.id === 'tracker') { S.trkPage = v; if (S.M.layers.length > 8) pages++; }
+          const rows = typeof p.rows === 'function' ? p.rows(S) : p.rows;
+          const r = new W.Raster(p.cols, rows);
+          p.draw(r, S);
+          const top = r.rowText(0);
+          assert.strictEqual(top.slice(p.cols - 7, p.cols - 1), '------', p.id + ' on "' + d[0] + '": the title runs into the [W] button: "' + top + '"');
+          checked++;
+        });
+        S.roll.span = 0; S.pencil = false; S.trkPage = 0;
+      });
+    });
+    S.playing = false;
+  });
+  assert.ok(checked > 800 && pencils > 0 && pages > 0, 'checked ' + checked + ', pencil states ' + pencils + ', tracker pages ' + pages);
+  assert.strictEqual(W.panels.filter(function (p) { return p.pop === false; }).map(function (p) { return p.id; }).join(), 'banner', 'only the banner stays on the page here (the rack is not loaded in this test)');
+});
+
 test('click handlers survive on every document', function () {
   const S = W.makeState();
   docs().forEach(function (d) {

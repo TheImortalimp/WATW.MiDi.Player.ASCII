@@ -183,12 +183,18 @@
   }
 
   // ---------------------------------------------------------------- transport and editing commands
+  // play and pause are also what a window of its own asks for (popout.js), hence the two halves
+  function playNow() {
+    if (S.M && !S.playing) ensureAudio().then(function () { S.play(); });
+  }
+  function pauseNow() {
+    if (!S.M || !S.playing) return;
+    if (S.rec) E.takeDone(S.A.now());
+    S.pause();
+  }
   function togglePlay() {
     if (!S.M) return;
-    if (S.playing) {
-      if (S.rec) E.takeDone(S.A.now());
-      S.pause();
-    } else ensureAudio().then(function () { S.play(); });
+    if (S.playing) pauseNow(); else playNow();
   }
   function stopAll() {
     if (!S.M) return;
@@ -203,7 +209,10 @@
     S.ghost = null;
     syncCompose();
     S.touch();
-    say(S.pencil ? 'Pencil on. Click the piano roll to add a note, click a note to delete it.' : 'Pencil off. Clicking the piano roll seeks.');
+    // a window of its own only shows the piano roll, the drawing happens in this one
+    const back = S.pencil && W.popout.away('roll');
+    if (back) W.popout.dock('roll');
+    say(S.pencil ? 'Pencil on. ' + (back ? 'The piano roll came back into this window. ' : '') + 'Click the piano roll to add a note, click a note to delete it.' : 'Pencil off. Clicking the piano roll seeks.');
   }
   function toggleRec() {
     if (!E.can()) return;
@@ -233,7 +242,7 @@
     const pos = S.pos, doc = E.copy();
     openDoc(doc, true);
     S.seek(pos);
-    say('Editing a copy of ' + doc.title + '. The original file is not changed.');
+    say('Editing a copy of ' + doc.title + '. The original file is not changed.' + (W.popout.away('roll') ? ' The pencil is on: bring the piano roll back into this window to add notes.' : ''));
   }
   function setChannel(v) {
     E.release();
@@ -284,7 +293,7 @@
     $('bar').hidden = false;
     $('wrap').hidden = false;
     const hidden = ST.get('view.hidden'), key = JSON.stringify(hidden);
-    if (built !== key) { V.build(hidden); built = key; } else V.relayout();
+    if (built !== key || V.rebuild) { V.build(hidden); built = key; } else V.relayout();
     document.documentElement.dataset.kind = doc.kind;
     syncCompose();
     syncButtons();
@@ -292,8 +301,11 @@
     syncSlider();
     window.scrollTo(0, 0);
     S.touch();
+    W.popout.docOpened();
     B.play.focus({ preventScroll: true });
-    say('Opened ' + doc.title + (doc.kind === 'new' ? '. The pencil is on: click the piano roll to add notes.' : '. Press space to play.'));
+    say('Opened ' + doc.title + (doc.kind === 'new'
+      ? (W.popout.away('roll') ? '. The pencil is on: bring the piano roll back into this window to add notes.' : '. The pencil is on: click the piano roll to add notes.')
+      : '. Press space to play.'));
   }
 
   function openBytes(bytes, name, path) {
@@ -404,6 +416,7 @@
     if (S.rec) E.arm(false);
     S.stop();
     S.closeDoc();
+    W.popout.docClosed();
     S.pencil = false;
     S.ghost = null;
     E.resetHistory();
@@ -458,6 +471,11 @@
     if (!S.M) return;
     if (W.instDialog) W.instDialog.open(typeof ch === 'number' ? ch : undefined);
     else dialogs.alert({ title: 'Instruments', text: 'The instrument rack is not part of this build.' });
+  }
+  function openWindows() {
+    if (!S.M) return;
+    if (W.windowsDialog && W.popout.ready) W.windowsDialog.open();
+    else dialogs.alert({ title: 'Windows', text: 'Panels in windows of their own are not part of this build.' });
   }
 
   // ---------------------------------------------------------------- keys
@@ -540,6 +558,7 @@
       case 't': cycleTheme(e.shiftKey ? -1 : 1); break;
       case 's': openSettings(); break;
       case 'i': if (has) openRack(); break;
+      case 'w': if (has) openWindows(); break;
       default:
         if (has && k >= '0' && k <= '9') S.seek((+k) / 10 * S.M.total);
     }
@@ -647,6 +666,7 @@
     } else if (what === 'edit' || what === 'rec') {
       syncCompose();
       syncTitle();
+      if (what === 'edit') W.popout.docEdited();
     } else if (what === 'note') {
       if (E.last) { say(E.last); E.last = ''; }
     }
@@ -686,12 +706,15 @@
   function start() {
     try {
       T.apply(ST.get('theme'));
+      // started as ?panel=...: this page is a window of its own for some panels, and satellite.js runs it
+      if (W.satellite && W.satellite.active) { W.satellite.start(); return; }
       S = App.S = W.S = W.makeState();
       E = W.edit.attach(S);
       S.vol = ST.get('audio.volume');
       S.loop = ST.get('play.loop');
       S.metro = ST.get('play.metronome');
       V.init(S);
+      W.popout.init(S, { play: playNow, pause: pauseNow, stop: stopAll });
       buildBar();
       bindWindow();
       ST.on(onSetting);
@@ -712,7 +735,8 @@
   }
 
   Object.assign(App, { openBytes: function (b, n, p) { return openBytes(b, n, p); }, openSample: openSample, goHome: goHome, refresh: refresh, resetAll: resetAll, openRack: openRack,
-    newProject: newProject, ensureAudio: function () { return ensureAudio(); }, cycleTheme: cycleTheme, openDoc: openDoc, onKeyDown: onKeyDown });
+    newProject: newProject, ensureAudio: function () { return ensureAudio(); }, cycleTheme: cycleTheme, openDoc: openDoc, onKeyDown: onKeyDown,
+    openWindows: openWindows });
 
   const go = function () { start(); };
   ST.load().then(go, go);

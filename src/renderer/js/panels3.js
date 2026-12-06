@@ -144,7 +144,7 @@
     id: 'pch', cols: 52, rows: 15, fps: 4,
     draw: function (r, S) {
       const M = S.M, K = M.key, pc = M.stats.pc, H = 9;
-      r.box(0, 0, 52, 15, 'PITCH CLASSES  (note counts, pitched layers)');
+      r.box(0, 0, 52, 15, 'PITCH CLASSES  (note counts)');
       let mx = 1;
       for (let i = 0; i < 12; i++) if (pc[i] > mx) mx = pc[i];
       const scale = {};
@@ -165,7 +165,7 @@
     id: 'ivl', cols: 52, rows: 15, fps: 4,
     draw: function (r, S) {
       const M = S.M, iv = M.stats.iv, H = 9;
-      r.box(0, 0, 52, 15, 'MELODIC INTERVALS  (' + M.lead.id + ', ' + M.stats.ivN + ' steps)');
+      r.box(0, 0, 52, 15, 'INTERVALS  (' + String(M.lead.id).slice(0, 14) + ', ' + M.stats.ivN + ' steps)');
       let mx = 1;
       for (let i = 0; i < 25; i++) if (iv[i] > mx) mx = iv[i];
       for (let i = 0; i < 25; i++) {

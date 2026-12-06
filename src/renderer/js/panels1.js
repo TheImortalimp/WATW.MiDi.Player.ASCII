@@ -67,7 +67,7 @@
   // ---------------------------------------------------------------- banner: the file name as big block letters
   const fmtN = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
   panels.push({
-    id: 'banner', cols: 106, rows: 17, fps: 4,
+    id: 'banner', cols: 106, rows: 17, fps: 4, pop: false,
     draw: function (r, S) {
       const M = S.M, I = M.info;
       const sub = (S.kind === 'new' ? 'NEW PROJECT' : 'STANDARD MIDI FILE  FORMAT ' + I.format) + '   .   ' + M.layers.length + ' LAYER' + (M.layers.length === 1 ? '' : 'S') +
@@ -230,7 +230,7 @@
       S.rmap = { t0: t0, cps: cps, base: base, spr: spr, Y0: Y0, before: BEFORE };
 
       r.box(0, 0, 106, 42, pen
-        ? 'PIANO ROLL  (pencil is on: click an empty cell to add a note, click a note to delete it; ' + SPAN + ' s window)'
+        ? 'PIANO ROLL  (pencil on: click an empty cell to add a note, a note to delete it; ' + SPAN + ' s window)'
         : 'PIANO ROLL  (' + SPAN + ' s window; playhead at ' + (Math.round(BEFORE * 10) / 10) + ' s; ' + spr + ' semitone' + (spr > 1 ? 's' : '') + ' per row; click to seek)');
       if (pen) {
         const g = S.ghost, GR = S.edit ? W.compose.GRIDS[S.edit.grid].name : '';
