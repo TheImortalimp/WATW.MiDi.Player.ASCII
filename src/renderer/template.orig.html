@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather at the Window - MIDI Visualizer</title>
+<!-- Link preview and credits. Open Graph needs absolute URLs, so the screenshot PNG must stay next to this file on the site. -->
+<meta name="description" content="Twelve ambient elements, played in your browser and drawn as live ASCII art. Dedicated to the month of December. Created by River Lyle Reuveni and Copilot.">
+<meta name="author" content="River Lyle Reuveni and Copilot">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://www.imortalimp.nl/Weather%20at%20the%20Window%20-%20MIDI%20Playback%20Source/Weather%20at%20the%20Window%20-%20MIDI%20Visualizer.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Imortalimp">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Weather at the Window: Twelve Elements - MIDI Visualizer">
+<meta property="og:description" content="Twelve ambient elements, played in your browser and drawn as live ASCII art. Dedicated to the month of December. Created by River Lyle Reuveni and Copilot.">
+<meta property="og:url" content="https://www.imortalimp.nl/Weather%20at%20the%20Window%20-%20MIDI%20Playback%20Source/Weather%20at%20the%20Window%20-%20MIDI%20Visualizer.html">
+<meta property="og:image" content="https://www.imortalimp.nl/Weather%20at%20the%20Window%20-%20MIDI%20Playback%20Source/Screenshot%202026-12-06%20011737.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1122">
+<meta property="og:image:height" content="562">
+<meta property="og:image:alt" content="Large ASCII-art title WEATHER AT THE WINDOW and the subtitle TWELVE ELEMENTS - MIDI PLAYBACK SOURCE, above the black-on-white Now Playing panel showing track 10, Venus-Passion.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@Imortalimp">
+<meta name="twitter:creator" content="@Imortalimp">
+<meta name="twitter:title" content="Weather at the Window: Twelve Elements - MIDI Visualizer">
+<meta name="twitter:description" content="Twelve ambient elements, played in your browser and drawn as live ASCII art. Dedicated to the month of December. Created by River Lyle Reuveni and Copilot.">
+<meta name="twitter:image" content="https://www.imortalimp.nl/Weather%20at%20the%20Window%20-%20MIDI%20Playback%20Source/Screenshot%202026-12-06%20011737.png">
+<meta name="twitter:image:alt" content="Large ASCII-art title WEATHER AT THE WINDOW and the subtitle TWELVE ELEMENTS - MIDI PLAYBACK SOURCE, above the black-on-white Now Playing panel showing track 10, Venus-Passion.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Weather at the Window: Twelve Elements - MIDI Visualizer",
+  "description": "Twelve ambient elements, played in your browser and drawn as live ASCII art. Dedicated to the month of December. Created by River Lyle Reuveni and Copilot.",
+  "url": "https://www.imortalimp.nl/Weather%20at%20the%20Window%20-%20MIDI%20Playback%20Source/Weather%20at%20the%20Window%20-%20MIDI%20Visualizer.html",
+  "inLanguage": "en-US",
+  "isPartOf": { "@type": "WebSite", "@id": "https://imortalimp.nl/#website", "name": "Imortalimp", "url": "https://imortalimp.nl/" },
+  "thumbnailUrl": "https://www.imortalimp.nl/Weather%20at%20the%20Window%20-%20MIDI%20Playback%20Source/Screenshot%202026-12-06%20011737.png",
+  "image": {
+    "@type": "ImageObject",
+    "url": "https://www.imortalimp.nl/Weather%20at%20the%20Window%20-%20MIDI%20Playback%20Source/Screenshot%202026-12-06%20011737.png",
+    "encodingFormat": "image/png",
+    "width": 1122,
+    "height": 562
+  },
+  "author": [
+    { "@type": "Person", "@id": "https://imortalimp.nl/#river", "name": "River Lyle Reuveni", "url": "https://imortalimp.nl/", "sameAs": ["https://github.com/TheImortalimp"] },
+    { "@type": "Organization", "name": "Copilot", "description": "AI assistant using Copilot SDK in VS Code", "url": "https://github.com/features/copilot" }
+  ],
+  "about": { "@type": "MusicAlbum", "name": "Weather at the Window: Twelve Elements", "numTracks": 12 }
+}
+</script>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<header id="bar">
+  <div class="in">
+    <div id="btns">
+      <button id="b-prev" type="button" title="Previous track, or restart this one (left bracket key)">[ |&lt; ]</button>
+      <button id="b-play" type="button" title="Play / pause (Space)">[ PLAY ]</button>
+      <button id="b-stop" type="button" title="Stop and rewind (Home)">[ STOP ]</button>
+      <button id="b-next" type="button" title="Next track (right bracket key)">[ &gt;| ]</button>
+      <button id="b-loop" type="button" title="Repeat the current track (L)" aria-pressed="false">[ LOOP: OFF ]</button>
+      <button id="b-auto" type="button" title="Continue with the next track when one ends (A)" aria-pressed="true">[ NEXT: ON ]</button>
+      <button id="b-q" type="button" title="Synth detail (Q): FULL uses more voices per note, LIGHT is cheaper" aria-pressed="false">[ SYNTH: FULL ]</button>
+      <button id="b-vd" type="button" title="Volume down (-)">[ VOL - ]</button>
+      <button id="b-vu" type="button" title="Volume up (+)">[ VOL + ]</button>
+      <span id="status"></span>
+    </div>
+    <pre id="seek" class="click"></pre>
+  </div>
+</header>
+<main class="wrap" id="wrap"></main>
+<script type="application/json" id="data-json">/*__DATA__*/</script>
+<script type="application/json" id="readme-json">/*__README__*/</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
